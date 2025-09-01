@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -10,11 +11,17 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	// "1337b04rd/internal/infrastructure/adapters"
+
+	_ "github.com/lib/pq"
 )
 
 func main() {
 	var port string
+	var dbURL string
 	flag.StringVar(&port, "port", "8080", "Port to run the server on")
+	flag.StringVar(&dbURL, "db", "postgres://user:password@localhost/1337b04rd?sslmode=disable", "Database connection string")
 	flag.Parse()
 
 	if len(flag.Args()) > 0 {
@@ -22,6 +29,24 @@ func main() {
 		flag.Usage()
 		os.Exit(1)
 	}
+
+	// Connect to database
+	db, err := sql.Open("postgres", dbURL)
+	if err != nil {
+		slog.Error("Failed to connect to database", "error", err)
+		os.Exit(1)
+	}
+	defer db.Close()
+
+	if err := db.Ping(); err != nil {
+		slog.Error("Failed to ping database", "error", err)
+		os.Exit(1)
+	}
+
+	// Initialize adapter
+	// repo := adapters.NewPostgresAdapter(db)
+
+	// TODO: Use repo in handlers
 
 	mux := http.NewServeMux()
 	// TODO: Add routes here
