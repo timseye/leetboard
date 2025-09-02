@@ -9,10 +9,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
-	// "1337b04rd/internal/infrastructure/adapters"
+	"1337b04rd/internal/infrastructure/adapters"
+	"1337b04rd/internal/ui/handlers"
 
 	_ "github.com/lib/pq"
 )
@@ -43,13 +46,64 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Initialize adapter
-	// repo := adapters.NewPostgresAdapter(db)
+	// Initialize adapters
+	postAdapter := adapters.NewPostAdapter(db)
+	commentAdapter := adapters.NewCommentAdapter(db)
+	sessionAdapter := adapters.NewSessionAdapter(db)
 
-	// TODO: Use repo in handlers
+	// Create handlers with injected repos
+	postHandler := handlers.NewPostHandler(postAdapter)
+	commentHandler := handlers.NewCommentHandler(commentAdapter)
+	sessionHandler := handlers.NewSessionHandler(sessionAdapter)
 
 	mux := http.NewServeMux()
-	// TODO: Add routes here
+	// Register routes
+	mux.HandleFunc("/posts", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			postHandler.GetAllPosts(w, r)
+		case http.MethodPost:
+			postHandler.CreatePost(w, r)
+		default:
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+	mux.HandleFunc("/posts/", func(w http.ResponseWriter, r *http.Request) {
+		// For GetByID, parse ID from URL path
+		idStr := strings.TrimPrefix(r.URL.Path, "/posts/")
+		id, err := strconv.Atoi(idStr)
+		if err != nil {
+			http.Error(w, "Invalid ID", http.StatusBadRequest)
+			return
+		}
+		if r.Method == http.MethodGet {
+			postHandler.GetPostByID(w, r, id) // Assume you add this method to PostHandler
+		} else {
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+	mux.HandleFunc("/comments", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			commentHandler.GetCommentsByPostID(w, r)
+		case http.MethodPost:
+			commentHandler.CreateComment(w, r)
+		default:
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+	mux.HandleFunc("/sessions", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			sessionHandler.GetSessionByID(w, r)
+		case http.MethodPost:
+			sessionHandler.CreateSession(w, r)
+		case http.MethodDelete:
+			sessionHandler.DeleteSession(w, r)
+		default:
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
 
 	server := &http.Server{
 		Addr:    ":" + port,

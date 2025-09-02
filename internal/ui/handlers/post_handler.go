@@ -1,9 +1,9 @@
-// filepath: /home/timseye/1337b04rd/internal/ui/handlers/post_handler.go
 package handlers
 
 import (
 	"1337b04rd/internal/domain/entities"
 	"1337b04rd/internal/domain/ports"
+	"database/sql"
 	"encoding/json"
 	"net/http"
 )
@@ -37,5 +37,19 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(post)
+}
+
+func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request, id int) {
+	post, err := h.postRepo.GetByID(r.Context(), id)
+	if err != nil {
+		if err == sql.ErrNoRows { // Assuming sql.ErrNoRows for not found
+			http.Error(w, "Post not found", http.StatusNotFound)
+		} else {
+			http.Error(w, "Failed to fetch post", http.StatusInternalServerError)
+		}
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(post)
 }
