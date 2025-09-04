@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"time"
 
+	_ "github.com/lib/pq"
+
 	"1337b04rd/internal/domain/entities"
 	"1337b04rd/internal/domain/services"
 	"1337b04rd/internal/infrastructure/adapters"
@@ -66,8 +68,8 @@ func main() {
 		ticker := time.NewTicker(5 * time.Minute) // Check every 5 mins
 		defer ticker.Stop()
 		for range ticker.C {
-				postService.DeleteExpiredPosts(context.Background())
-			}
+			postService.DeleteExpiredPosts(context.Background())
+		}
 	}()
 
 	// Create handlers with injected services
