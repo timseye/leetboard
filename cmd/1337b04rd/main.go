@@ -94,12 +94,23 @@ func main() {
 	})
 	mux.HandleFunc("/sessions", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
-		case http.MethodGet:
-			sessionHandler.GetSessionByID(w, r)
 		case http.MethodPost:
 			sessionHandler.CreateSession(w, r)
+		default:
+			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+	mux.HandleFunc("/sessions/", func(w http.ResponseWriter, r *http.Request) {
+		id := strings.TrimPrefix(r.URL.Path, "/sessions/")
+		if id == "" {
+			http.Error(w, "Invalid ID", http.StatusBadRequest)
+			return
+		}
+		switch r.Method {
+		case http.MethodGet:
+			sessionHandler.GetSessionByID(w, r, id)
 		case http.MethodDelete:
-			sessionHandler.DeleteSession(w, r)
+			sessionHandler.DeleteSession(w, r, id)
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}

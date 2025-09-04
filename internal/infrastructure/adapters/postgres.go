@@ -16,8 +16,8 @@ func NewPostAdapter(db *sql.DB) *PostAdapter {
 }
 
 func (p *PostAdapter) Create(ctx context.Context, post *entities.Post) error {
-	query := `INSERT INTO posts (title, content, image_url, created_at) VALUES ($1, $2, $3, $4) RETURNING id`
-	return p.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ImageURL, post.CreatedAt).Scan(&post.ID)
+	query := `INSERT INTO posts (title, content, image_url) VALUES ($1, $2, $3) RETURNING id, created_at`
+	return p.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ImageURL).Scan(&post.ID, &post.CreatedAt)
 }
 
 func (p *PostAdapter) GetByID(ctx context.Context, id int) (*entities.Post, error) {
@@ -39,7 +39,7 @@ func (p *PostAdapter) GetAll(ctx context.Context) ([]*entities.Post, error) {
 	}
 	defer rows.Close()
 
-	var posts []*entities.Post
+	posts := make([]*entities.Post, 0)
 	for rows.Next() {
 		post := &entities.Post{}
 		err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.ImageURL, &post.CreatedAt, &post.DeletedAt)
@@ -47,6 +47,9 @@ func (p *PostAdapter) GetAll(ctx context.Context) ([]*entities.Post, error) {
 			return nil, err
 		}
 		posts = append(posts, post)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
 	return posts, nil
 }
@@ -67,8 +70,8 @@ func NewCommentAdapter(db *sql.DB) *CommentAdapter {
 }
 
 func (c *CommentAdapter) Create(ctx context.Context, comment *entities.Comment) error {
-	query := `INSERT INTO comments (post_id, content, image_url, created_at) VALUES ($1, $2, $3, $4) RETURNING id`
-	return c.db.QueryRowContext(ctx, query, comment.PostID, comment.Content, comment.ImageURL, comment.CreatedAt).Scan(&comment.ID)
+	query := `INSERT INTO comments (post_id, content, image_url) VALUES ($1, $2, $3) RETURNING id, created_at`
+	return c.db.QueryRowContext(ctx, query, comment.PostID, comment.Content, comment.ImageURL).Scan(&comment.ID, &comment.CreatedAt)
 }
 
 func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entities.Comment, error) {
@@ -79,7 +82,7 @@ func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entiti
 	}
 	defer rows.Close()
 
-	var comments []*entities.Comment
+	comments := make([]*entities.Comment, 0)
 	for rows.Next() {
 		comment := &entities.Comment{}
 		err := rows.Scan(&comment.ID, &comment.PostID, &comment.Content, &comment.ImageURL, &comment.CreatedAt)
@@ -87,6 +90,9 @@ func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entiti
 			return nil, err
 		}
 		comments = append(comments, comment)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
 	return comments, nil
 }
@@ -101,9 +107,8 @@ func NewSessionAdapter(db *sql.DB) *SessionAdapter {
 }
 
 func (s *SessionAdapter) Create(ctx context.Context, session *entities.Session) error {
-	query := `INSERT INTO sessions (id, user_name, avatar_url, created_at) VALUES ($1, $2, $3, $4)`
-	_, err := s.db.ExecContext(ctx, query, session.ID, session.UserName, session.AvatarURL, session.CreatedAt)
-	return err
+	query := `INSERT INTO sessions (id, user_name, avatar_url) VALUES ($1, $2, $3) RETURNING created_at`
+	return s.db.QueryRowContext(ctx, query, session.ID, session.UserName, session.AvatarURL).Scan(&session.CreatedAt)
 }
 
 func (s *SessionAdapter) GetByID(ctx context.Context, id string) (*entities.Session, error) {

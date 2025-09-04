@@ -2,11 +2,10 @@ package entities
 
 import "time"
 
-// Comment represents a comment on a post
 type Comment struct {
-	ID        int     
-	PostID    int       
-	Content   string   
-	ImageURL  string   
-	CreatedAt time.Time 
+	ID        int       `json:"id"`
+	PostID    int       `json:"post_id"`
+	Content   string    `json:"content"`
+	ImageURL  string    `json:"image_url"`
+	CreatedAt time.Time `json:"created_at"`
 }

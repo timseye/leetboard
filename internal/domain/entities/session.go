@@ -2,10 +2,9 @@ package entities
 
 import "time"
 
-// Session represents a user session
 type Session struct {
-	ID        string   
-	UserName  string    
-	AvatarURL string   
-	CreatedAt time.Time 
+	ID        string    `json:"id"`
+	UserName  string    `json:"user_name"`
+	AvatarURL string    `json:"avatar_url"`
+	CreatedAt time.Time `json:"created_at"`
 }

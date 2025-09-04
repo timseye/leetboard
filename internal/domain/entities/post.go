@@ -2,12 +2,11 @@ package entities
 
 import "time"
 
-// Post represents a post in the imageboard
 type Post struct {
-	ID        int       
-	Title     string     
-	Content   string     
-	ImageURL  string     
-	CreatedAt time.Time  
-	DeletedAt *time.Time 
+	ID        int        `json:"id"`
+	Title     string     `json:"title"`
+	Content   string     `json:"content"`
+	ImageURL  string     `json:"image_url"`
+	CreatedAt time.Time  `json:"created_at"`
+	DeletedAt *time.Time `json:"deleted_at"`
 }

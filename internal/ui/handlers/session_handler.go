@@ -29,12 +29,7 @@ func (h *SessionHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(session)
 }
 
-func (h *SessionHandler) GetSessionByID(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get("id")
-	if id == "" {
-		http.Error(w, "Missing session ID", http.StatusBadRequest)
-		return
-	}
+func (h *SessionHandler) GetSessionByID(w http.ResponseWriter, r *http.Request, id string) {
 	session, err := h.sessionRepo.GetByID(r.Context(), id)
 	if err != nil {
 		http.Error(w, "Session not found", http.StatusNotFound)
@@ -44,12 +39,7 @@ func (h *SessionHandler) GetSessionByID(w http.ResponseWriter, r *http.Request) 
 	json.NewEncoder(w).Encode(session)
 }
 
-func (h *SessionHandler) DeleteSession(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get("id")
-	if id == "" {
-		http.Error(w, "Missing session ID", http.StatusBadRequest)
-		return
-	}
+func (h *SessionHandler) DeleteSession(w http.ResponseWriter, r *http.Request, id string) {
 	if err := h.sessionRepo.Delete(r.Context(), id); err != nil {
 		http.Error(w, "Failed to delete session", http.StatusInternalServerError)
 		return
