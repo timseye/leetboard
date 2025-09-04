@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"flag"
 	"fmt"
+	"html/template"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -20,8 +22,6 @@ import (
 	"1337b04rd/internal/infrastructure/adapters"
 	"1337b04rd/internal/ui/handlers"
 	"1337b04rd/internal/ui/middleware"
-	"html/template"
-	"net/http"
 )
 
 func main() {
