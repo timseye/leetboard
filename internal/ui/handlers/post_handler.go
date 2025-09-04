@@ -1,24 +1,23 @@
 package handlers
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"database/sql"
 	"encoding/json"
 	"net/http"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
 )
 
 type PostHandler struct {
-	postRepo ports.PostRepository
+	postService *services.PostService
 }
 
-func NewPostHandler(repo ports.PostRepository) *PostHandler {
-	return &PostHandler{postRepo: repo}
+func NewPostHandler(service *services.PostService) *PostHandler {
+	return &PostHandler{postService: service}
 }
 
 func (h *PostHandler) GetAllPosts(w http.ResponseWriter, r *http.Request) {
-	posts, err := h.postRepo.GetAll(r.Context())
+	posts, err := h.postService.GetAllPosts(r.Context())
 	if err != nil {
 		http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 		return
@@ -33,7 +32,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	if err := h.postRepo.Create(r.Context(), &post); err != nil {
+	if err := h.postService.CreatePost(r.Context(), &post); err != nil {
 		http.Error(w, "Failed to create post", http.StatusInternalServerError)
 		return
 	}
@@ -42,9 +41,9 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *PostHandler) GetPostByID(w http.ResponseWriter, r *http.Request, id int) {
-	post, err := h.postRepo.GetByID(r.Context(), id)
+	post, err := h.postService.GetPostByID(r.Context(), id)
 	if err != nil {
-		if err == sql.ErrNoRows { // Assuming sql.ErrNoRows for not found
+		if err == sql.ErrNoRows {
 			http.Error(w, "Post not found", http.StatusNotFound)
 		} else {
 			http.Error(w, "Failed to fetch post", http.StatusInternalServerError)

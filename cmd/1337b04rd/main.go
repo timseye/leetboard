@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -14,10 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"1337b04rd/internal/infrastructure/adapters"
 	"1337b04rd/internal/ui/handlers"
-
-	_ "github.com/lib/pq"
+	"1337b04rd/internal/ui/middleware"
+	"html/template"
+	"net/http"
 )
 
 func main() {
@@ -51,36 +53,122 @@ func main() {
 	commentAdapter := adapters.NewCommentAdapter(db)
 	sessionAdapter := adapters.NewSessionAdapter(db)
 
-	// Create handlers with injected repos
-	postHandler := handlers.NewPostHandler(postAdapter)
-	commentHandler := handlers.NewCommentHandler(commentAdapter)
-	sessionHandler := handlers.NewSessionHandler(sessionAdapter)
+	// Create services
+	postService := services.NewPostService(postAdapter, commentAdapter)
+	commentService := services.NewCommentService(commentAdapter)
+	sessionService := services.NewSessionService(sessionAdapter)
+
+	// Create middleware
+	sessionMiddleware := middleware.NewSessionMiddleware()
+
+	// Start cleanup goroutine
+	go func() {
+		ticker := time.NewTicker(5 * time.Minute) // Check every 5 mins
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ticker.C:
+				postService.DeleteExpiredPosts(context.Background())
+			}
+		}
+	}()
+
+	// Create handlers with injected services
+	commentHandler := handlers.NewCommentHandler(commentService)
+	sessionHandler := handlers.NewSessionHandler(sessionService)
 
 	mux := http.NewServeMux()
+	// Apply session middleware
+	handler := sessionMiddleware.SessionHandler(mux)
+
 	// Register routes
-	mux.HandleFunc("/posts", func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet:
-			postHandler.GetAllPosts(w, r)
-		case http.MethodPost:
-			postHandler.CreatePost(w, r)
-		default:
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		}
-	})
-	mux.HandleFunc("/posts/", func(w http.ResponseWriter, r *http.Request) {
-		// For GetByID, parse ID from URL path
-		idStr := strings.TrimPrefix(r.URL.Path, "/posts/")
-		id, err := strconv.Atoi(idStr)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		posts, err := postService.GetAllPosts(r.Context())
 		if err != nil {
-			http.Error(w, "Invalid ID", http.StatusBadRequest)
+			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
 		}
-		if r.Method == http.MethodGet {
-			postHandler.GetPostByID(w, r, id) // Assume you add this method to PostHandler
-		} else {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		tmpl, err := template.ParseFiles("templates/catalog.html")
+		if err != nil {
+			http.Error(w, "Template error", http.StatusInternalServerError)
+			return
 		}
+		w.Header().Set("Content-Type", "text/html")
+		tmpl.Execute(w, posts)
+	})
+
+	mux.HandleFunc("/archive", func(w http.ResponseWriter, r *http.Request) {
+		// Get all posts including deleted
+		posts, err := postService.GetAllPosts(r.Context()) // TODO: Modify to get all
+		if err != nil {
+			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+			return
+		}
+		tmpl, err := template.ParseFiles("templates/archive.html")
+		if err != nil {
+			http.Error(w, "Template error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		tmpl.Execute(w, posts)
+	})
+
+	mux.HandleFunc("/create-post", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			tmpl, err := template.ParseFiles("templates/create-post.html")
+			if err != nil {
+				http.Error(w, "Template error", http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "text/html")
+			tmpl.Execute(w, nil)
+		} else if r.Method == http.MethodPost {
+			// Handle form submission
+			r.ParseForm()
+			post := &entities.Post{
+				Title:   r.FormValue("title"),
+				Content: r.FormValue("content"),
+				// ImageLink: handle upload
+			}
+			err := postService.CreatePost(r.Context(), post)
+			if err != nil {
+				http.Error(w, "Failed to create post", http.StatusInternalServerError)
+				return
+			}
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+		}
+	})
+	mux.HandleFunc("/post/", func(w http.ResponseWriter, r *http.Request) {
+		idStr := strings.TrimPrefix(r.URL.Path, "/post/")
+		id, err := strconv.Atoi(idStr)
+		if err != nil {
+			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			return
+		}
+		post, err := postService.GetPostByID(r.Context(), id)
+		if err != nil {
+			http.Error(w, "Post not found", http.StatusNotFound)
+			return
+		}
+		comments, err := commentService.GetCommentsByPostID(r.Context(), id)
+		if err != nil {
+			http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
+			return
+		}
+		data := struct {
+			Post     *entities.Post
+			Comments []*entities.Comment
+		}{
+			Post:     post,
+			Comments: comments,
+		}
+		tmpl, err := template.ParseFiles("templates/post.html")
+		if err != nil {
+			http.Error(w, "Template error", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		tmpl.Execute(w, data)
 	})
 	mux.HandleFunc("/comments", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -118,7 +206,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":" + port,
-		Handler: mux,
+		Handler: handler,
 	}
 
 	// Graceful shutdown

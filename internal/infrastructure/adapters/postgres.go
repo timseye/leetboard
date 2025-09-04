@@ -1,10 +1,9 @@
 package adapters
 
 import (
+	"1337b04rd/internal/domain/entities"
 	"context"
 	"database/sql"
-
-	"1337b04rd/internal/domain/entities"
 )
 
 // PostAdapter implements PostRepository
@@ -18,14 +17,14 @@ func NewPostAdapter(db *sql.DB) *PostAdapter {
 
 func (p *PostAdapter) Create(ctx context.Context, post *entities.Post) error {
 	query := `INSERT INTO posts (title, content, image_url) VALUES ($1, $2, $3) RETURNING id, created_at`
-	return p.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ImageURL).Scan(&post.ID, &post.CreatedAt)
+	return p.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ImageLink).Scan(&post.ID, &post.CreatedAt)
 }
 
 func (p *PostAdapter) GetByID(ctx context.Context, id int) (*entities.Post, error) {
 	query := `SELECT id, title, content, image_url, created_at, deleted_at FROM posts WHERE id = $1`
 	row := p.db.QueryRowContext(ctx, query, id)
 	post := &entities.Post{}
-	err := row.Scan(&post.ID, &post.Title, &post.Content, &post.ImageURL, &post.CreatedAt, &post.DeletedAt)
+	err := row.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.CreatedAt, &post.DeletedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +42,7 @@ func (p *PostAdapter) GetAll(ctx context.Context) ([]*entities.Post, error) {
 	posts := make([]*entities.Post, 0)
 	for rows.Next() {
 		post := &entities.Post{}
-		err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.ImageURL, &post.CreatedAt, &post.DeletedAt)
+		err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.CreatedAt, &post.DeletedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -72,7 +71,7 @@ func NewCommentAdapter(db *sql.DB) *CommentAdapter {
 
 func (c *CommentAdapter) Create(ctx context.Context, comment *entities.Comment) error {
 	query := `INSERT INTO comments (post_id, content, image_url) VALUES ($1, $2, $3) RETURNING id, created_at`
-	return c.db.QueryRowContext(ctx, query, comment.PostID, comment.Content, comment.ImageURL).Scan(&comment.ID, &comment.CreatedAt)
+	return c.db.QueryRowContext(ctx, query, comment.PostID, comment.Content, comment.ImageLink).Scan(&comment.ID, &comment.CreatedAt)
 }
 
 func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entities.Comment, error) {
@@ -86,7 +85,7 @@ func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entiti
 	comments := make([]*entities.Comment, 0)
 	for rows.Next() {
 		comment := &entities.Comment{}
-		err := rows.Scan(&comment.ID, &comment.PostID, &comment.Content, &comment.ImageURL, &comment.CreatedAt)
+		err := rows.Scan(&comment.ID, &comment.PostID, &comment.Content, &comment.ImageLink, &comment.CreatedAt)
 		if err != nil {
 			return nil, err
 		}

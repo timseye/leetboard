@@ -1,19 +1,18 @@
 package handlers
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"encoding/json"
 	"net/http"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
 )
 
 type SessionHandler struct {
-	sessionRepo ports.SessionRepository
+	sessionService *services.SessionService
 }
 
-func NewSessionHandler(repo ports.SessionRepository) *SessionHandler {
-	return &SessionHandler{sessionRepo: repo}
+func NewSessionHandler(service *services.SessionService) *SessionHandler {
+	return &SessionHandler{sessionService: service}
 }
 
 func (h *SessionHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
@@ -22,7 +21,7 @@ func (h *SessionHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	if err := h.sessionRepo.Create(r.Context(), &session); err != nil {
+	if err := h.sessionService.CreateSession(r.Context(), &session); err != nil {
 		http.Error(w, "Failed to create session", http.StatusInternalServerError)
 		return
 	}
@@ -31,7 +30,7 @@ func (h *SessionHandler) CreateSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SessionHandler) GetSessionByID(w http.ResponseWriter, r *http.Request, id string) {
-	session, err := h.sessionRepo.GetByID(r.Context(), id)
+	session, err := h.sessionService.GetSessionByID(r.Context(), id)
 	if err != nil {
 		http.Error(w, "Session not found", http.StatusNotFound)
 		return
@@ -41,7 +40,7 @@ func (h *SessionHandler) GetSessionByID(w http.ResponseWriter, r *http.Request, 
 }
 
 func (h *SessionHandler) DeleteSession(w http.ResponseWriter, r *http.Request, id string) {
-	if err := h.sessionRepo.Delete(r.Context(), id); err != nil {
+	if err := h.sessionService.DeleteSession(r.Context(), id); err != nil {
 		http.Error(w, "Failed to delete session", http.StatusInternalServerError)
 		return
 	}

@@ -1,20 +1,19 @@
 package handlers
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"encoding/json"
 	"net/http"
 	"strconv"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
 )
 
 type CommentHandler struct {
-	commentRepo ports.CommentRepository
+	commentService *services.CommentService
 }
 
-func NewCommentHandler(repo ports.CommentRepository) *CommentHandler {
-	return &CommentHandler{commentRepo: repo}
+func NewCommentHandler(service *services.CommentService) *CommentHandler {
+	return &CommentHandler{commentService: service}
 }
 
 func (h *CommentHandler) CreateComment(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +22,7 @@ func (h *CommentHandler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
 	}
-	if err := h.commentRepo.Create(r.Context(), &comment); err != nil {
+	if err := h.commentService.CreateComment(r.Context(), &comment); err != nil {
 		http.Error(w, "Failed to create comment", http.StatusInternalServerError)
 		return
 	}
@@ -38,7 +37,7 @@ func (h *CommentHandler) GetCommentsByPostID(w http.ResponseWriter, r *http.Requ
 		http.Error(w, "Invalid post ID", http.StatusBadRequest)
 		return
 	}
-	comments, err := h.commentRepo.GetByPostID(r.Context(), postID)
+	comments, err := h.commentService.GetCommentsByPostID(r.Context(), postID)
 	if err != nil {
 		http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
 		return
