@@ -65,12 +65,9 @@ func main() {
 	go func() {
 		ticker := time.NewTicker(5 * time.Minute) // Check every 5 mins
 		defer ticker.Stop()
-		for {
-			select {
-			case <-ticker.C:
+		for range ticker.C {
 				postService.DeleteExpiredPosts(context.Background())
 			}
-		}
 	}()
 
 	// Create handlers with injected services
