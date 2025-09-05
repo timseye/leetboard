@@ -11,6 +11,7 @@ type PostRepository interface {
 	Create(ctx context.Context, post *entities.Post) error
 	GetByID(ctx context.Context, id int) (*entities.Post, error)
 	GetAll(ctx context.Context) ([]*entities.Post, error)
+	GetAllIncludingDeleted(ctx context.Context) ([]*entities.Post, error)
 	Delete(ctx context.Context, id int) error
 }
 

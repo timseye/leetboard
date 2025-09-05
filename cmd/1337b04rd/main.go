@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"html/template"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -50,7 +51,23 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Initialize adapters
+	// Initialize storage
+	storageDir := "./storage"
+	if err := os.MkdirAll(storageDir, 0755); err != nil {
+		slog.Error("Failed to create storage directory", "error", err)
+		os.Exit(1)
+	}
+	s3Adapter := adapters.NewS3Adapter(storageDir)
+
+	// Create buckets
+	if err := s3Adapter.CreateBucket("posts"); err != nil {
+		slog.Error("Failed to create posts bucket", "error", err)
+		os.Exit(1)
+	}
+	if err := s3Adapter.CreateBucket("comments"); err != nil {
+		slog.Error("Failed to create comments bucket", "error", err)
+		os.Exit(1)
+	}
 	postAdapter := adapters.NewPostAdapter(db)
 	commentAdapter := adapters.NewCommentAdapter(db)
 	sessionAdapter := adapters.NewSessionAdapter(db)
@@ -77,6 +94,9 @@ func main() {
 	sessionHandler := handlers.NewSessionHandler(sessionService)
 
 	mux := http.NewServeMux()
+	// Serve static files from storage
+	mux.Handle("/storage/", http.StripPrefix("/storage/", http.FileServer(http.Dir(storageDir))))
+
 	// Apply session middleware
 	handler := sessionMiddleware.SessionHandler(mux)
 
@@ -98,7 +118,7 @@ func main() {
 
 	mux.HandleFunc("/archive", func(w http.ResponseWriter, r *http.Request) {
 		// Get all posts including deleted
-		posts, err := postService.GetAllPosts(r.Context()) // TODO: Modify to get all
+		posts, err := postService.GetAllPostsIncludingDeleted(r.Context())
 		if err != nil {
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
@@ -123,13 +143,27 @@ func main() {
 			tmpl.Execute(w, nil)
 		} else if r.Method == http.MethodPost {
 			// Handle form submission
-			r.ParseForm()
+			r.ParseMultipartForm(32 << 20) // 32MB
 			post := &entities.Post{
 				Title:   r.FormValue("title"),
 				Content: r.FormValue("content"),
-				// ImageLink: handle upload
 			}
-			err := postService.CreatePost(r.Context(), post)
+			file, header, err := r.FormFile("image")
+			if err == nil && file != nil {
+				defer file.Close()
+				content, err := io.ReadAll(file)
+				if err != nil {
+					http.Error(w, "Failed to read image", http.StatusInternalServerError)
+					return
+				}
+				imageURL, err := s3Adapter.UploadObject("posts", header.Filename, content)
+				if err != nil {
+					http.Error(w, "Failed to upload image", http.StatusInternalServerError)
+					return
+				}
+				post.ImageLink = imageURL
+			}
+			err = postService.CreatePost(r.Context(), post)
 			if err != nil {
 				http.Error(w, "Failed to create post", http.StatusInternalServerError)
 				return

@@ -26,6 +26,10 @@ func (s *PostService) GetAllPosts(ctx context.Context) ([]*entities.Post, error)
 	return s.postRepo.GetAll(ctx)
 }
 
+func (s *PostService) GetAllPostsIncludingDeleted(ctx context.Context) ([]*entities.Post, error) {
+	return s.postRepo.GetAllIncludingDeleted(ctx)
+}
+
 func (s *PostService) GetPostByID(ctx context.Context, id int) (*entities.Post, error) {
 	return s.postRepo.GetByID(ctx, id)
 }

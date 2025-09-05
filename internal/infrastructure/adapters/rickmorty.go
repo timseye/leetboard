@@ -20,6 +20,9 @@ type Character struct {
 }
 
 type APIResponse struct {
+	Info struct {
+		Pages int `json:"pages"`
+	} `json:"info"`
 	Results []Character `json:"results"`
 }
 
@@ -28,27 +31,44 @@ func NewRickAndMortyAdapter() *RickAndMortyAdapter {
 }
 
 func (r *RickAndMortyAdapter) GetRandomCharacter() (*Character, error) {
-	resp, err := http.Get(r.baseURL + "/character")
+	allCharacters, err := r.getAllCharacters()
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	var apiResp APIResponse
-	if err := json.Unmarshal(body, &apiResp); err != nil {
-		return nil, err
-	}
-
-	if len(apiResp.Results) == 0 {
+	if len(allCharacters) == 0 {
 		return nil, fmt.Errorf("no characters found")
 	}
-
 	rand.Seed(time.Now().UnixNano())
-	randomIndex := rand.Intn(len(apiResp.Results))
-	return &apiResp.Results[randomIndex], nil
+	randomIndex := rand.Intn(len(allCharacters))
+	return &allCharacters[randomIndex], nil
+}
+
+func (r *RickAndMortyAdapter) getAllCharacters() ([]Character, error) {
+	var allCharacters []Character
+	page := 1
+	for {
+		resp, err := http.Get(fmt.Sprintf("%s/character?page=%d", r.baseURL, page))
+		if err != nil {
+			return nil, err
+		}
+		defer resp.Body.Close()
+
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return nil, err
+		}
+
+		var apiResp APIResponse
+		if err := json.Unmarshal(body, &apiResp); err != nil {
+			return nil, err
+		}
+
+		allCharacters = append(allCharacters, apiResp.Results...)
+
+		if page >= apiResp.Info.Pages {
+			break
+		}
+		page++
+	}
+	return allCharacters, nil
 }

@@ -17,15 +17,15 @@ func NewPostAdapter(db *sql.DB) *PostAdapter {
 }
 
 func (p *PostAdapter) Create(ctx context.Context, post *entities.Post) error {
-	query := `INSERT INTO posts (title, content, image_url) VALUES ($1, $2, $3) RETURNING id, created_at`
-	return p.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ImageLink).Scan(&post.ID, &post.CreatedAt)
+	query := `INSERT INTO posts (title, content, image_url, user_name, avatar_url) VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`
+	return p.db.QueryRowContext(ctx, query, post.Title, post.Content, post.ImageLink, post.UserName, post.AvatarURL).Scan(&post.ID, &post.CreatedAt)
 }
 
 func (p *PostAdapter) GetByID(ctx context.Context, id int) (*entities.Post, error) {
-	query := `SELECT id, title, content, image_url, created_at, deleted_at FROM posts WHERE id = $1`
+	query := `SELECT id, title, content, image_url, user_name, avatar_url, created_at, deleted_at FROM posts WHERE id = $1`
 	row := p.db.QueryRowContext(ctx, query, id)
 	post := &entities.Post{}
-	err := row.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.CreatedAt, &post.DeletedAt)
+	err := row.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.UserName, &post.AvatarURL, &post.CreatedAt, &post.DeletedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -33,7 +33,7 @@ func (p *PostAdapter) GetByID(ctx context.Context, id int) (*entities.Post, erro
 }
 
 func (p *PostAdapter) GetAll(ctx context.Context) ([]*entities.Post, error) {
-	query := `SELECT id, title, content, image_url, created_at, deleted_at FROM posts WHERE deleted_at IS NULL ORDER BY created_at DESC`
+	query := `SELECT id, title, content, image_url, user_name, avatar_url, created_at, deleted_at FROM posts WHERE deleted_at IS NULL ORDER BY created_at DESC`
 	rows, err := p.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -43,7 +43,30 @@ func (p *PostAdapter) GetAll(ctx context.Context) ([]*entities.Post, error) {
 	posts := make([]*entities.Post, 0)
 	for rows.Next() {
 		post := &entities.Post{}
-		err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.CreatedAt, &post.DeletedAt)
+		err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.UserName, &post.AvatarURL, &post.CreatedAt, &post.DeletedAt)
+		if err != nil {
+			return nil, err
+		}
+		posts = append(posts, post)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return posts, nil
+}
+
+func (p *PostAdapter) GetAllIncludingDeleted(ctx context.Context) ([]*entities.Post, error) {
+	query := `SELECT id, title, content, image_url, user_name, avatar_url, created_at, deleted_at FROM posts ORDER BY created_at DESC`
+	rows, err := p.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	posts := make([]*entities.Post, 0)
+	for rows.Next() {
+		post := &entities.Post{}
+		err := rows.Scan(&post.ID, &post.Title, &post.Content, &post.ImageLink, &post.UserName, &post.AvatarURL, &post.CreatedAt, &post.DeletedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -71,12 +94,12 @@ func NewCommentAdapter(db *sql.DB) *CommentAdapter {
 }
 
 func (c *CommentAdapter) Create(ctx context.Context, comment *entities.Comment) error {
-	query := `INSERT INTO comments (post_id, content, image_url) VALUES ($1, $2, $3) RETURNING id, created_at`
-	return c.db.QueryRowContext(ctx, query, comment.PostID, comment.Content, comment.ImageLink).Scan(&comment.ID, &comment.CreatedAt)
+	query := `INSERT INTO comments (post_id, parent_id, content, image_url, user_name, avatar_url) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`
+	return c.db.QueryRowContext(ctx, query, comment.PostID, comment.ParentID, comment.Content, comment.ImageLink, comment.UserName, comment.AvatarURL).Scan(&comment.ID, &comment.CreatedAt)
 }
 
 func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entities.Comment, error) {
-	query := `SELECT id, post_id, content, image_url, created_at FROM comments WHERE post_id = $1 ORDER BY created_at ASC`
+	query := `SELECT id, post_id, parent_id, content, image_url, user_name, avatar_url, created_at FROM comments WHERE post_id = $1 ORDER BY created_at ASC`
 	rows, err := c.db.QueryContext(ctx, query, postID)
 	if err != nil {
 		return nil, err
@@ -86,7 +109,7 @@ func (c *CommentAdapter) GetByPostID(ctx context.Context, postID int) ([]*entiti
 	comments := make([]*entities.Comment, 0)
 	for rows.Next() {
 		comment := &entities.Comment{}
-		err := rows.Scan(&comment.ID, &comment.PostID, &comment.Content, &comment.ImageLink, &comment.CreatedAt)
+		err := rows.Scan(&comment.ID, &comment.PostID, &comment.ParentID, &comment.Content, &comment.ImageLink, &comment.UserName, &comment.AvatarURL, &comment.CreatedAt)
 		if err != nil {
 			return nil, err
 		}
