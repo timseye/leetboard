@@ -53,7 +53,7 @@ func main() {
 
 	// Initialize storage
 	storageDir := "./storage"
-	if err := os.MkdirAll(storageDir, 0755); err != nil {
+	if err := os.MkdirAll(storageDir, 0o755); err != nil {
 		slog.Error("Failed to create storage directory", "error", err)
 		os.Exit(1)
 	}

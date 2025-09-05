@@ -22,7 +22,7 @@ func (s *S3Adapter) CreateBucket(bucket string) error {
 	if _, err := os.Stat(bucketPath); err == nil {
 		return fmt.Errorf("bucket already exists")
 	}
-	return os.MkdirAll(bucketPath, 0755)
+	return os.MkdirAll(bucketPath, 0o755)
 }
 
 func (s *S3Adapter) UploadObject(bucket, key string, content []byte) (string, error) {
@@ -32,13 +32,13 @@ func (s *S3Adapter) UploadObject(bucket, key string, content []byte) (string, er
 	}
 
 	objectPath := filepath.Join(bucketPath, key)
-	if err := os.WriteFile(objectPath, content, 0644); err != nil {
+	if err := os.WriteFile(objectPath, content, 0o644); err != nil {
 		return "", err
 	}
 
 	// Update objects.csv
 	objectsCSVPath := filepath.Join(bucketPath, "objects.csv")
-	file, err := os.OpenFile(objectsCSVPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0644)
+	file, err := os.OpenFile(objectsCSVPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return "", err
 	}
@@ -77,7 +77,7 @@ func (s *S3Adapter) DeleteObject(bucket, key string) error {
 			newLines = append(newLines, line)
 		}
 	}
-	return os.WriteFile(objectsCSVPath, []byte(strings.Join(newLines, "\n")), 0644)
+	return os.WriteFile(objectsCSVPath, []byte(strings.Join(newLines, "\n")), 0o644)
 }
 
 func (s *S3Adapter) GetObjectURL(bucket, key string) string {
