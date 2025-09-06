@@ -46,7 +46,7 @@
             <tr>
                 <td>Title</td>
                 <td>
-                    <input name="title" type="text">
+                    <input name="title" type="text" required>
                 </td>
             </tr>
             <tr>
@@ -58,7 +58,8 @@
             <tr>
                 <td>File</td>
                 <td>
-                    <input name="file" type="file">
+                    <!-- Backend expects the file field name to be 'image' (r.FormFile("image")) -->
+                    <input name="image" type="file" accept="image/*">
                 </td>
             </tr>
             <tr>

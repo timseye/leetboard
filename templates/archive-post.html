@@ -1,50 +1,55 @@
-<!-- templates/archive-post.html -->
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>{{.Post.Title}} (Archived)</title>
     <style>
-        .comment {
-            border: 1px solid #ccc;
-            padding: 10px;
-            margin: 10px 0;
-        }
-        .comment img.avatar {
-            width: 50px;
-            vertical-align: middle;
-        }
-        .comment-content {
-            display: inline-block;
-            vertical-align: middle;
-            margin-left: 10px;
-        }
+        body { font-family: Arial, sans-serif; background:#E6E9F5; margin:0; }
+        header { text-align:center; padding:10px 0; }
+        main { margin:10px; }
+        .post, .comment { background:#fff; border:1px solid #ccc; border-radius:6px; padding:10px; margin-bottom:15px; }
+        .flex { display:flex; gap:12px; }
+        .avatar { width:50px; height:50px; border-radius:6px; object-fit:cover; background:#ddd; }
+        ul { list-style:none; padding:0; }
+        .deleted { color:#c00; font-weight:bold; }
     </style>
 </head>
 <body>
-<a href="/archive">Back to Archive</a>
-<h1>{{.Post.Title}} (Archived)</h1>
-<p>{{.Post.Content}}</p>
-{{if .Post.ImageLink}}
-<img src="{{.Post.ImageLink}}" alt="Post Image">
-{{end}}
-<p>Post ID: {{.Post.ID}}</p>
-<h2>Comments</h2>
-<div class="comments">
-    {{range .Comments}}
-    <div class="comment">
-        <img class="avatar" src="{{.AvatarURL}}" alt="User Avatar">
-        <div class="comment-content">
-            <p><strong>Comment ID:</strong> {{.ID}}</p>
-            {{if .ReplyToID}}
-            <p><em>Reply to ID: {{.ReplyToID}}</em></p>
-            {{end}}
-            <p>{{.Content}}</p>
+<header>
+    <h1>{{.Post.Title}} (Archived)</h1>
+    <nav>[<a href="/archive">Archive</a>] | [<a href="/">Catalog</a>]</nav>
+</header>
+<main>
+    <article class="post">
+        <div class="flex">
+            {{if .Post.AvatarURL}}<img class="avatar" src="{{.Post.AvatarURL}}" alt="avatar">{{else}}<div class="avatar"></div>{{end}}
+            <div style="flex:1">
+                <div><strong>{{if .Post.UserName}}{{.Post.UserName}}{{else}}Anonymous{{end}}</strong> • No.{{.Post.ID}} <span class="deleted">(removed from catalog)</span></div>
+                <div style="margin-top:6px; white-space:pre-wrap;">{{.Post.Content}}</div>
+                {{if .Post.ImageLink}}<div style="margin-top:10px"><img src="{{.Post.ImageLink}}" alt="image" style="max-width:300px;"></div>{{end}}
+            </div>
         </div>
-    </div>
-    {{else}}
-    <p>No comments available.</p>
-    {{end}}
-</div>
-<!-- Comment form is omitted since adding new comments is not allowed -->
+    </article>
+    <section class="comments">
+        <h2>Comments</h2>
+        <ul>
+            {{range .Comments}}
+            <li class="comment">
+                <div class="flex">
+                    {{if .AvatarURL}}<img class="avatar" src="{{.AvatarURL}}" alt="avatar">{{else}}<div class="avatar"></div>{{end}}
+                    <div style="flex:1">
+                        <div><strong>{{if .UserName}}{{.UserName}}{{else}}Anonymous{{end}}</strong> • No.{{.ID}}{{if .ParentID}} (reply to {{.ParentID}}){{end}}</div>
+                        <div style="margin-top:6px; white-space:pre-wrap;">{{.Content}}</div>
+                        {{if .ImageLink}}<div style="margin-top:6px"><img src="{{.ImageLink}}" alt="image" style="max-width:200px;"></div>{{end}}
+                    </div>
+                </div>
+            </li>
+            {{else}}
+            <li>No comments.</li>
+            {{end}}
+        </ul>
+        <p><em>Commenting disabled on archived posts.</em></p>
+    </section>
+</main>
 </body>
 </html>

@@ -61,14 +61,25 @@
     <h1>Archive</h1>
 
     <nav>
-        <!-- Navigation links -->
-        [<a href="catalog.html">Catalog</a>] |
-        [<a href="create-post.html">Create Post</a>]
+        [<a href="/">Catalog</a>] |
+        [<a href="/create-post">Create Post</a>]
     </nav>
 </header>
 <main>
     <section class="post-grid" id="postGrid">
-        <!-- Posts will be dynamically inserted here -->
+        {{range .}}
+        <div class="post">
+            <a href="/post/{{.ID}}">
+                {{if .ImageLink}}
+                <img src="{{.ImageLink}}" alt="post image">
+                {{end}}
+                <div class="post-title">{{.Title}}</div>
+                <small>ID: {{.ID}}{{if .DeletedAt}} • (deleted){{end}}</small>
+            </a>
+        </div>
+        {{else}}
+        <p>No posts available.</p>
+        {{end}}
     </section>
 </main>
 </body>

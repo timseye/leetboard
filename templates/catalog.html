@@ -70,11 +70,18 @@
         <ul class="list">
             {{range .}}
             <li class="post">
-                <a href="/post/{{.ID}}">
-                    <img src="{{.ImageLink}}" alt="no pic">
+                <a href="/post/{{.ID}}" style="display:block;width:100%">
+                    {{if .ImageLink}}
+                    <img src="{{.ImageLink}}" alt="post image">
+                    {{else}}
+                    <img src="/static/placeholder.png" alt="no image" style="opacity:0.4">
+                    {{end}}
                     <h3>{{.Title}}</h3>
+                    <small>ID: {{.ID}}</small>
                 </a>
             </li>
+            {{else}}
+            <li>No posts yet.</li>
             {{end}}
         </ul>
         <!-- Posts will be dynamically inserted here -->

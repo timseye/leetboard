@@ -1,139 +1,123 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Post Page</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #E6E9F5;
-        }
-
-        header {
-            text-align: center;
-        }
-
-        main {
-            margin: 10px;
-        }
-
-        .post .header {
-            display: flex;
-            align-items: center;
-        }
-
-        .post .content {
-            margin-top: 20px;
-            display: flex;
-        }
-
-        .post .content img {
-            width: 300px;
-        }
-
-        .text {
-
-        }
-
-        .comment .header {
-            display: flex;
-            align-items: center;
-        }
-
-        .comment .content {
-            margin-top: 10px;
-            display: flex;
-        }
-    </style>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{{.Post.Title}}</title>
+        <style>
+                body { font-family: Arial, sans-serif; margin:0; background:#E6E9F5; }
+                header { text-align:center; padding:10px 0; }
+                main { margin:10px; }
+                a { color: #0645ad; }
+                .post, .comment { background:#fff; border:1px solid #ccc; border-radius:6px; padding:10px; margin-bottom:15px; }
+                .flex { display:flex; gap:12px; }
+                .avatar { width:60px; height:60px; border-radius:6px; object-fit:cover; background:#ddd; }
+                .comment .avatar { width:40px; height:40px; }
+                .meta { font-size:12px; color:#555; margin-top:4px; }
+                ul.comment-list { list-style:none; padding:0; }
+                ul.comment-list li { list-style:none; }
+                .id { cursor:pointer; color:#444; font-weight:bold; }
+                .id:hover { text-decoration:underline; }
+                form#commentForm textarea { width:100%; min-height:90px; }
+                .reply-indicator { font-size:12px; color:#333; margin:4px 0; display:none; }
+                .deleted { color:#c00; font-weight:bold; }
+        </style>
 </head>
 <body>
 <header>
-    <h1>Thread Title</h1>
+        <h1>{{.Post.Title}}</h1>
+        <nav>
+                [<a href="/">Catalog</a>] | [<a href="/archive">Archive</a>] | [<a href="/create-post">New Thread</a>]
+        </nav>
 </header>
 <main>
-    <!-- Main Post -->
-    <div class="post">
-        <div class="header">
-<!--            <img src="{{.UserAvatar}}" alt="no pic" width="30px" height="30px">-->
-            <img src="https://rickandmortyapi.com/api/character/avatar/1.jpeg" alt="no pic" width="50px" height="50px">
-            <b>{{.UserName}}</b>
-            {{.DataTime}}
-            {{.PostID}}
-        </div>
-        <div class="content">
-            <a href="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png">
-                <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png" alt="no pic">
-            </a>
-            <div class="text">
-                <h3>{{.Title}}</h3>
-                {{.Content}}
-            </div>
-        </div>
-
-    </div>
-    <!-- Comments Section -->
-    <div class="comments">
-        <h2>Comments</h2>
-    <ul class="comment-list">
-        {{range .Comments}}
-        <li class="comment">
-            <div class="header">
-                <!--            <img src="{{.UserAvatar}}" alt="no pic" width="30px" height="30px">-->
-                <img src="{{.AvaterLink}}" alt="no pic" width="50px" height="50px">
-                <b>{{.UserName}}</b>
-                {{.DataTime}}
-                {{.CommentID}}
-            </div>
-            <div class="content">
-                <a href="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png">
-                    <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png" alt="no pic"  width="100px" height="100px">
-                </a>
-                <div class="text">
-                    {{.Content}}
+        <article class="post">
+                <div class="flex">
+                        {{if .Post.AvatarURL}}<img class="avatar" src="{{.Post.AvatarURL}}" alt="avatar">{{else}}<div class="avatar"></div>{{end}}
+                        <div style="flex:1">
+                                <div><span class="id" data-id="{{.Post.ID}}">No.{{.Post.ID}}</span> <strong>{{if .Post.UserName}}{{.Post.UserName}}{{else}}Anonymous{{end}}</strong></div>
+                                <div class="meta">Created: {{.Post.CreatedAt}} {{if .Post.DeletedAt}}<span class="deleted">(deleted)</span>{{end}}</div>
+                                <div style="margin-top:8px; white-space:pre-wrap;">{{.Post.Content}}</div>
+                                {{if .Post.ImageLink}}
+                                <div style="margin-top:10px"><img src="{{.Post.ImageLink}}" alt="image" style="max-width:300px; border:1px solid #999; border-radius:4px;"></div>
+                                {{end}}
+                        </div>
                 </div>
-            </div>
-        </li>
-        {{end}}
-        <li class="comment">
-            <div class="header">
-                <!--            <img src="{{.UserAvatar}}" alt="no pic" width="30px" height="30px">-->
-                <img src="https://rickandmortyapi.com/api/character/avatar/1.jpeg" alt="no pic" width="50px" height="50px">
-                <b>{{.UserName}}</b>
-                {{.DataTime}}
-                {{.PostID}}
-            </div>
-            <div class="content">
-                <a href="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png">
-                    <img src="https://www.google.com/images/branding/googlelogo/2x/googlelogo_light_color_272x92dp.png" alt="no pic"  width="100px" height="100px">
-                </a>
-                <div class="text">
-                    {{.Content}}
-                </div>
-            </div>
-        </li>
-    </ul>
-        <!-- Comment Example -->
+        </article>
 
-    </div>
+        <section class="comments">
+                <h2>Comments</h2>
+                <ul class="comment-list">
+                        {{range .Comments}}
+                        <li class="comment" id="c{{.ID}}">
+                                <div class="flex">
+                                        {{if .AvatarURL}}<img class="avatar" src="{{.AvatarURL}}" alt="avatar">{{else}}<div class="avatar"></div>{{end}}
+                                        <div style="flex:1">
+                                                <div><span class="id" data-id="{{.ID}}">No.{{.ID}}</span> <strong>{{if .UserName}}{{.UserName}}{{else}}Anonymous{{end}}</strong> {{if .ParentID}}<em style="font-size:12px;">(reply to {{.ParentID}})</em>{{end}}</div>
+                                                <div class="meta">{{.CreatedAt}}</div>
+                                                <div style="margin-top:6px; white-space:pre-wrap;">{{.Content}}</div>
+                                                {{if .ImageLink}}
+                                                <div style="margin-top:6px"><img src="{{.ImageLink}}" alt="image" style="max-width:200px; border:1px solid #999; border-radius:4px;"></div>
+                                                {{end}}
+                                        </div>
+                                </div>
+                        </li>
+                        {{else}}
+                        <li>No comments yet.</li>
+                        {{end}}
+                </ul>
+        </section>
 
-    <!-- Add a Comment Section -->
-    <div class="add-comment">
-        <h3>Add a Comment</h3>
-        <form action="/submit-comment" method="POST">
-            <textarea name="comment" placeholder="Write your comment here..."></textarea>
-            <tr>
-                <td>File</td>
-                <td>
-                    <input name="file" type="file">
-                </td>
-            </tr>
-            <br>
-            <input type="submit" value="Submit">
-        </form>
-    </div>
+        <section class="add-comment">
+                <h3>Add a Comment</h3>
+                <div class="reply-indicator" id="replyIndicator">Replying to: <span id="replyTarget"></span> <button type="button" id="clearReply" style="margin-left:8px">x</button></div>
+                <form id="commentForm">
+                        <textarea name="content" placeholder="Write your comment..." required></textarea>
+                        <input type="hidden" name="post_id" value="{{.Post.ID}}">
+                        <input type="hidden" name="parent_id" id="parentIdField" value="">
+                        <div style="margin-top:6px"><button type="submit">Submit</button></div>
+                </form>
+                <small>Note: Images for comments not yet supported.</small>
+        </section>
 </main>
+<script>
+// Attach reply click handlers
+document.querySelectorAll('.id').forEach(function(el){
+    el.addEventListener('click', function(){
+        const id = this.getAttribute('data-id');
+        document.getElementById('parentIdField').value = id;
+        document.getElementById('replyTarget').textContent = id;
+        document.getElementById('replyIndicator').style.display = 'block';
+    });
+});
+document.getElementById('clearReply').addEventListener('click', function(){
+    document.getElementById('parentIdField').value='';
+    document.getElementById('replyIndicator').style.display='none';
+});
+
+document.getElementById('commentForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+    const form = e.target;
+    const content = form.content.value.trim();
+    if(!content) return;
+    const payload = {
+        post_id: parseInt(form.post_id.value, 10),
+        content: content
+    };
+    const parent = form.parent_id.value.trim();
+    if(parent) payload.parent_id = parseInt(parent, 10);
+    try {
+        const res = await fetch('/comments', {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if(!res.ok) throw new Error('Failed');
+        location.reload();
+    } catch(err){
+        alert('Error submitting comment');
+    }
+});
+</script>
 </body>
 </html>
