@@ -1,12 +1,11 @@
 package handlers
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"encoding/json"
 	"net/http"
 	"strconv"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/services"
 )
 
 type CommentHandler struct {

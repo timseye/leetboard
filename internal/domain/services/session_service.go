@@ -1,14 +1,13 @@
 package services
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/ports"
+	"1337b04rd/internal/infrastructure/adapters"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"time"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
-	"1337b04rd/internal/infrastructure/adapters"
 )
 
 type SessionService struct {

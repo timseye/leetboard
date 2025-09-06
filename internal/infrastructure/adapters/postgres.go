@@ -1,10 +1,9 @@
 package adapters
 
 import (
+	"1337b04rd/internal/domain/entities"
 	"context"
 	"database/sql"
-
-	"1337b04rd/internal/domain/entities"
 )
 
 // PostAdapter implements PostRepository

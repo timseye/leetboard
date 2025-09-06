@@ -1,6 +1,11 @@
 package main
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
+	"1337b04rd/internal/infrastructure/adapters"
+	"1337b04rd/internal/ui/handlers"
+	"1337b04rd/internal/ui/middleware"
 	"context"
 	"database/sql"
 	"flag"
@@ -17,12 +22,6 @@ import (
 	"time"
 
 	_ "github.com/lib/pq"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/services"
-	"1337b04rd/internal/infrastructure/adapters"
-	"1337b04rd/internal/ui/handlers"
-	"1337b04rd/internal/ui/middleware"
 )
 
 func main() {

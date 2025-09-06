@@ -1,12 +1,11 @@
 package handlers
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"database/sql"
 	"encoding/json"
 	"net/http"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/services"
 )
 
 type PostHandler struct {
