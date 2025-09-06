@@ -8,6 +8,7 @@ import (
 	"1337b04rd/internal/ui/middleware"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"html/template"
@@ -240,6 +241,22 @@ func main() {
 		Addr:    ":" + port,
 		Handler: handler,
 	}
+
+	mux.HandleFunc("/random-character", func(w http.ResponseWriter, r *http.Request) {
+		// Create a new RickAndMortyAdapter instance
+		adapter := adapters.NewRickAndMortyAdapter()
+
+		// Get a random character
+		character, err := adapter.GetRandomCharacter()
+		if err != nil {
+			http.Error(w, "Unable to fetch character", http.StatusInternalServerError)
+			return
+		}
+
+		// Set response header to application/json and send the character as JSON
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(character)
+	})
 
 	// Graceful shutdown
 	go func() {

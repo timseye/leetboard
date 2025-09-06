@@ -20,27 +20,49 @@
             display: flex;
             justify-content: center;
         }
+
+        .postForm {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            width: 80%;
+            max-width: 600px;
+        }
+
+        .postForm tr {
+            padding: 10px;
+        }
+
+        .avatar {
+            border-radius: 6px;
+            object-fit: cover;
+        }
     </style>
 </head>
 <body>
 <header>
     <h1>Create a New Post</h1>
-
     <nav>
-        <!-- Navigation links -->
-        [<a href="/">Catalog</a>] |
+        [<a href="/">Catalog</a>] | 
         [<a href="/archive">Archive</a>]
     </nav>
     <br>
 </header>
 <main>
-    <form action="/create-post" method="POST" enctype="multipart/form-data">
-        <table class="postForm">
+    <form action="/create-post" method="POST" enctype="multipart/form-data" class="postForm">
+        <table>
             <tbody>
             <tr>
                 <td>Name</td>
                 <td>
-                    <input name="name" type="text" placeholder="Anonymous">
+                    <input id="name" name="name" type="text" placeholder="Anonymous" required>
+                </td>
+            </tr>
+            <tr>
+                <td>Avatar</td>
+                <td>
+                    <img id="avatar" class="avatar" src="" alt="Avatar" width="40" height="40">
                 </td>
             </tr>
             <tr>
@@ -52,13 +74,12 @@
             <tr>
                 <td>Content</td>
                 <td>
-                    <textarea name="content" cols="48" rows="4" placeholder="Write your post here..."></textarea>
+                    <textarea name="content" cols="48" rows="4" placeholder="Write your post here..." required></textarea>
                 </td>
             </tr>
             <tr>
                 <td>File</td>
                 <td>
-                    <!-- Backend expects the file field name to be 'image' (r.FormFile("image")) -->
                     <input name="image" type="file" accept="image/*">
                 </td>
             </tr>
@@ -71,5 +92,20 @@
         </table>
     </form>
 </main>
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+    try {
+        const res = await fetch('/random-character');
+        const data = await res.json();
+        
+        if (data && data.name) {
+            document.getElementById('name').value = data.name;
+            document.getElementById('avatar').src = data.image;
+        }
+    } catch (error) {
+        console.error('Error fetching random character:', error);
+    }
+});
+</script>
 </body>
 </html>
