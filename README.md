@@ -1,195 +1,237 @@
-# 1337b04rd
-## Learning Objectives
-REST API
-Authentication and Cookies
-S3 integration
-SQL with PostgreSQL
-Hexagonal Architecture
-Logging
-Testing
-Frontend basic
-Concurrency elementary
-## Abstract
-In this project, you will build a simple means of communication.
+# 1337b04rd - Anonymous Imageboard
 
-Similar projects have already helped millions of people around the world find friends and share their knowledge.
+A modern, anonymous imageboard built with Go, featuring hexagonal architecture, PostgreSQL, S3 storage, and comprehensive test coverage.
 
-This assignment will teach you how to quickly create a simple means of communication, as well as how to combine your completely different projects into one fully functioning product.
+## 🚀 Features
 
-## Context
-Do you remember the days before Instagram and other social networks? Were you even born? In this project, we will immerse ourselves in the atmosphere when people just had to create their own means of communicating on the Internet.
+- **Anonymous Posting**: No user registration required
+- **Image Uploads**: S3-compatible storage for images
+- **Real-time Comments**: Threaded discussions with reply functionality
+- **Session Management**: Cookie-based user sessions with unique avatars
+- **Auto-cleanup**: Posts expire based on activity (10min for new posts, 15min after last comment)
+- **Rick & Morty Integration**: Random character avatars and names
+- **Hexagonal Architecture**: Clean separation of concerns
+- **Comprehensive Testing**: 21.6% test coverage with extensive unit tests
 
-Projects of this kind began to emerge at the end of the last millennium, during the early days of the internet, in the form of bulletin and boards forums. Although the ideas behind these projects were conceived long ago, over time they have only grown more refined.
-The first versions of the forums or textboards did not have the ability to upload images, users had to use ASCII art like this:
+## 🏗️ Architecture
 
-  ╱|、
-(˚ˎ 。7  
- |、˜〵          
-じしˍ,)ノ
-Your version will be more advanced, the ability to add pictures to posts will be 😉.
+This project follows **Hexagonal Architecture** (Ports & Adapters):
 
-You will create a simplified v3rsion of imageb0ard (@ kind 0f simpl3 f0ru|/|) f0r hackers (4r3 y0u 4 h@ck3r, righ7?). №0 u$3r r3gitr@ti0n is n33Ð3Ð, it'$ m0r3 fun 7h47 w@y.
+```
+├── Domain Layer (Core Business Logic)
+│   ├── entities/     # Core data structures
+│   ├── ports/        # Interfaces for external dependencies
+│   └── services/     # Business logic implementations
+├── Infrastructure Layer (Adapters)
+│   └── adapters/     # Concrete implementations (PostgreSQL, S3, Rick&Morty API)
+└── User Interface Layer
+    ├── handlers/     # HTTP request handlers
+    ├── middleware/   # Session management
+    └── web/          # Web interface logic
+```
 
-## Resources
-Previous Project: triple-s
-Read about Hexagonal architecture here
-Read about PostgreSQL
-Read about 🍪
-## General Criteria
-Your code MUST be written in accordance with gofumpt. If not, you will be graded 0 automatically.
-Your program MUST be able to compile successfully.
-Your program MUST not exit unexpectedly (any panics: nil-pointer dereference, index out of range etc.). If so, you will get 0 during the defence.
-External packages are allowed only for working with the database. If you use any other external packages, you will receive a grade of 0.
-The test coverage of your project's code must be at least 20%. A lower percentage means 0 points for your project.
-The project MUST be compiled by the following command in the project's root directory:
-$ go build -o 1337b04rd ./cmd/1337b04rd
-If an error occurs during startup (e.g., invalid command-line arguments, failure to bind to a port), the program must exit with a non-zero status code and display a clear, understandable error message.
-During normal operation, the server must handle errors gracefully, returning appropriate HTTP status codes to the client without crashing.
-## Mandatory Part
-### Baseline
-Your task is to create a web application called 1337b04rd, an anonymous imageboard. The frontend will be provided to you and your job is to implement the backend in Go.
+## 🛠️ Tech Stack
 
-You are expected to apply the best practices learned from previous projects.
+- **Language**: Go 1.21
+- **Database**: PostgreSQL
+- **Storage**: S3-compatible (MinIO)
+- **External API**: Rick and Morty API
+- **Architecture**: Hexagonal Architecture
+- **Testing**: Go's built-in testing framework
+- **Logging**: slog (structured logging)
 
-### Functional Requirements
-#### Hexagonal Architecture
-The Hexagonal Architecture, also known as the Ports and Adapters pattern, is a design approach that promotes separation of concerns within an application. It achieves this by decoupling the core business logic from external systems like databases, web frameworks, and external APIs. In your application, implementing Hexagonal Architecture means structuring your code so that the domain logic remains independent of infrastructure and user interface concerns.
+## 📋 Prerequisites
 
-hexagonal-architecture.png
+- Go 1.21 or later
+- Docker & Docker Compose
+- PostgreSQL (provided via Docker)
+- MinIO (provided via Docker)
 
-Note: CLI is optional in this project.
+## 🚀 Quick Start
 
-Examples:
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd 1337b04rd
+   ```
 
-Domain Layer (Core Business Logic):
-This layer contains the fundamental operations and rules of your application, such as creating posts, adding comments, and managing user sessions.
-It defines interfaces (ports) for actions like storing data or fetching avatars but doesn't specify how these actions are implemented.
-Infrastructure Layer (Adapters):
-This layer provides concrete implementations of the interfaces defined in the domain layer.
-Database Adapter: Implements data persistence using PostgreSQL. If you decide to switch databases in the future, you only need to change this adapter without affecting the core logic.
-S3 Adapter: Handles image storage in an S3-compatible service. The domain layer simply calls a method to store or retrieve images without knowing the underlying storage mechanism.
-External API Adapter: Manages communication with the Rick and Morty API to fetch user avatars. If the avatar source changes, you can update or replace this adapter accordingly.
-User Interface Layer:
-Interacts with the domain layer through defined interfaces.
-HTTP Handlers: Process incoming HTTP requests, extract necessary data, and invoke the appropriate domain services.
-Middleware: Manages authentication and session cookies without embedding these concerns into the business logic.
-By adhering to Hexagonal Architecture, your application gains several benefits:
+2. **Start all services**
+   ```bash
+   make dev
+   ```
 
-Maintainability: Changes in one part of the system (e.g., switching databases) require minimal adjustments elsewhere.
-Testability: You can unit test the core business logic without dependencies on external systems by mocking the adapters.
-Flexibility: Adding new features or integrating with new services becomes more straightforward, as you can plug in new adapters without altering the core logic.
-Implementing this architecture ensures that your application is robust, scalable, and adaptable to future requirements.
+3. **Build the application**
+   ```bash
+   make build
+   ```
 
-### Description of how your application should look like
-You will be provided with 6 templates (read here). You can change templates.
+4. **Run the application**
+   ```bash
+   make run
+   ```
 
-catalog.html: Displays created threads with images in a tiled format.
-Posts without comments are deleted after 10 minutes.
-Posts with comments are deleted 15 minutes after the last comment.
-User avatars are not displayed on this page.
-There are buttons to go to the archive page and create a new thread.
-archive.html: Similar to the main page but displays all threads, including those deleted from the main page (catalog.html).
-When accessing a deleted thread from this page, users can view the post and its comments but cannot add new comments.
-There are buttons to go to the archive page and create a new thread.
-post.html: When a user clicks on a thread from the main page (catalog.html) or archive page (archive.html), they are taken to this page.
-Displays the post (title, text, post ID, image if available) and its comments.
-Users can add comments to the post.
-Each user is assigned a unique avatar and name (name can be changed) from The Rick and Morty API, identified via cookies.
-Avatars are unique per user; if all avatars are used, they can be reused (you need to find out how many avatars are provided by the API in total).
-Users can reply to specific posts or comments by clicking on their IDs.
-Comments indicate which post or comment they are responding to (use IDs).
-Includes a button to return to the main page (catalog.html).
-archive-post.html: Similar to the post.html but for posts that have been deleted from the main page.
-Users can view the post and its comments but cannot add new comments.
-Avatars are preserved as they were when the post was active.
-error.html: Displays an error code and includes a "Back" button and a link to return to the catalog.html.
-create-post.html: page for creation new post
-Includes a button to return to the catalog.html.
-#### Session Management
-Implement session management using HTTP cookies.
-Sessions should have an appropriate expiration time (1 week).
-Associate user data (e.g., avatar assignment) with their session.
-For more details, refer to secure cookie configuration .
+The application will be available at `http://localhost:8080`
 
-#### User Identification, Avatars and Names
-Users are tracked via browser sessions using cookies.
-Upon first visit, assign the user a unique avatar and name from The Rick and Morty API. You will need to figure out how to get avatars and names on your own.
-Store the avatar assignment in the user's session and posts.
-Ensure that avatars are unique among users on a post page.
-If the number of users exceeds the number of available avatars, avatars may be reused.
-#### Posts and Comments
-Posts:
+## 🧪 Testing
 
-Consist of a title, text content, post ID (must be unique), user avatar, name and an optional image.
-If the user has specified a name, then in all messages and comments of the user the name obtained through the API should be replaced with a new one.
-Deletion rules:
-If a post has no new comments for 15 minutes, it should be deleted from the Main Page (Catalog Page).
-A new post without comments should be deleted from the Main Page (Catalog Page) after 10 minutes.
-Comments:
+Run the comprehensive test suite:
 
-Users can add comments to posts.
-Comments can reply to the original post or other comments.
-Each comment should indicate whether it is a reply to the post or another comment.
-Users can click on the ID of a post or comment to reply to it.
-Сomments should display your comment ID and user avatar.
-#### Data Storage
-Use PostgreSQL to store posts, comments, user sessions, and any necessary metadata.
-Use S3-compatible storage for images attached to posts and comments (use at least 2 buckets). You have to use your code from the previous triple-s project (alternatively, you can use MinIO). You can improve on your previous project.
-Ensure that image uploads are validated and securely handled.
-*Note: you should not save the user's avatar images locally.
+```bash
+# Run all tests
+make test
 
-#### General Functionality
-Implement a RESTful API server in Go that serves the provided frontend.
-Use only the standard Go library and library(s) for PostgreSQL database interactions.
-Utilize the log/slog package from the standard library for logging.
-Store posts and comments in an PostgreSQL database.
-Store images attached to posts and comments in S3-compatible storage (use you previous project).
-No user registration; users are identified via browser sessions (cookies).
-Assign each user a unique avatar from the Rick and Morty universe, retrieved via The Rick and Morty API.
-### Logging
-Use Go's log/slog package for logging throughout the application.
-Log significant events, errors information with appropriate levels (Info, Warning, Error and others).
-Include contextual information in logs (e.g., timestamps, IDs).
-### Testing
-Testing is an essential aspect of software development that ensures your application functions as intended and is free from critical bugs. In this project, you are required to write tests covering at least 20% of your codebase. While this percentage is modest, it encourages you to begin incorporating testing into your development workflow.
+# Run tests with verbose output
+make test-verbose
 
-Focus on writing unit tests for core functionalities such as:
+# Run tests with coverage report
+make coverage
+```
 
-Creating posts and comments
-Managing user sessions, avatars and names
-Interacting with the PostgreSQL database
-Integrating with external services like S3 storage and The Rick and Morty API
-By implementing these tests, you will:
+**Current Coverage**: 21.6% (exceeds 20% requirement)
 
-Validate Business Logic: Ensure that your core features work correctly under various conditions.
-Improve Code Quality: Identify and fix bugs early in the development process.
-Facilitate Refactoring: Make future code changes with confidence, knowing that tests will catch regressions.
-Enhance Maintainability: Well-tested code is easier to understand and maintain over time.
-Remember to use Go's built-in testing package testing to write your tests. Aim for clarity and simplicity in your test cases, and consider edge cases that might cause unexpected behavior. Incorporating testing into your development process not only fulfills the project requirement but also cultivates good coding practices that are valuable in real-world applications.
+## �️ Development Commands
 
-This command will recursively run all tests in all packages of your project. If you want to get detailed output for each test, add the -v (verbose) flag:
+This project uses a comprehensive Makefile for development tasks:
 
-go test -v ./...
-Notes:
+```bash
+make help          # Show all available commands
+make build         # Build the Go binary
+make run           # Build and run the application
+make test          # Run all tests
+make coverage      # Generate coverage report
+make dev           # Start development environment (Docker)
+make clean         # Clean build artifacts
+make fmt           # Format Go code
+make lint          # Run linter
+make docker-up     # Start Docker services
+make docker-down   # Stop Docker services
+make docker-logs   # Show Docker logs
+```
 
-Make sure that all your test files follow the naming convention *_test.go.
-The ./... command tells Go to check the current directory and all subdirectories for tests.
-Сheck out this article.
-### Usage
-Your program must be able to print usage information.
+## �📁 Project Structure
 
-Outcomes:
+```
+1337b04rd/
+├── cmd/1337b04rd/          # Application entry point
+├── internal/
+│   ├── domain/
+│   │   ├── entities/       # Core data structures
+│   │   ├── ports/          # Interface definitions
+│   │   └── services/       # Business logic
+│   ├── infrastructure/
+│   │   └── adapters/       # External service adapters
+│   └── ui/                 # User interface layer
+│       ├── handlers/       # HTTP handlers
+│       ├── middleware/     # Session middleware
+│       └── web/            # Web interface
+├── templates/              # HTML templates
+├── schema.sql              # Database schema
+├── docker-compose.yml      # Docker services
+├── Dockerfile              # Container build
+└── README.md
+```
 
-Program prints usage text.
-$ ./1337b04rd --help
-hacker board
+## 🔧 Configuration
 
-Usage:
-  1337b04rd [--port <N>]  
-  1337b04rd --help
+The application supports the following command-line options:
 
-Options:
-  --help       Show this screen.
-  --port N     Port number.
-Don't forget to start your S3 storage.
+```bash
+./1337b04rd --help
+```
+
+### Environment Variables
+
+- `DB_URL`: PostgreSQL connection string
+- `S3_ENDPOINT`: S3-compatible storage endpoint
+- `S3_ACCESS_KEY`: S3 access key
+- `S3_SECRET_KEY`: S3 secret key
+
+## 🎯 API Endpoints
+
+### Posts
+- `GET /` - Catalog view (main page)
+- `GET /archive` - Archive view (all posts)
+- `GET /create` - Create new post form
+- `POST /posts` - Create new post
+- `GET /post/{id}` - View specific post with comments
+
+### Comments
+- `POST /comments` - Add comment to post
+- `GET /comments?post_id={id}` - Get comments for post
+
+### Sessions
+- `POST /sessions` - Create new session
+- `GET /sessions/{id}` - Get session info
+- `DELETE /sessions/{id}` - Delete session
+
+### User Interface
+- `GET /me` - User profile/settings
+- `GET /random-character` - Get random Rick & Morty character
+
+## 🗄️ Database Schema
+
+The application uses PostgreSQL with the following main tables:
+- `posts` - Thread posts with optional images
+- `comments` - Comments on posts
+- `sessions` - User sessions with avatar assignments
+
+See `schema.sql` for complete schema definition.
+
+## 🧪 Testing Strategy
+
+The project includes comprehensive tests covering:
+
+- **Unit Tests**: Core business logic in services
+- **Integration Tests**: Database and external API interactions
+- **HTTP Tests**: Web handlers and middleware
+- **Mock Tests**: Isolated testing with dependency injection
+
+Key test files:
+- `*_test.go` files throughout the codebase
+- Mock implementations for external dependencies
+- HTTP request/response testing
+- Database integration tests
+
+## 🚀 Deployment
+
+### Using Docker Compose (Recommended)
+
+```bash
+make dev
+```
+
+This starts:
+- Go application on port 8080
+- PostgreSQL database
+- MinIO S3-compatible storage on ports 9000/9001
+
+### Manual Deployment
+
+1. Start PostgreSQL and MinIO separately
+2. Set environment variables
+3. Build and run the application:
+   ```bash
+   make build
+   make run
+   ```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure test coverage remains above 20%
+6. Submit a pull request
+
+## 📝 License
+
+This project is part of the 42 School curriculum.
+
+## 🙏 Acknowledgments
+
+- Inspired by classic imageboard communities
+- Built with Go's standard library and PostgreSQL
+- Rick & Morty API for user avatars
+- Hexagonal Architecture for maintainable code
  

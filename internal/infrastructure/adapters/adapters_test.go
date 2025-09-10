@@ -133,7 +133,6 @@ func TestS3Adapter_UploadObject(t *testing.T) {
 
 	testData := []byte("test file content")
 	url, err := adapter.UploadObject("test-bucket", "test-file.txt", testData)
-
 	if err != nil {
 		t.Errorf("Expected no error uploading object, got %v", err)
 	}
