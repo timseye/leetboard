@@ -150,3 +150,9 @@ func (s *SessionAdapter) Delete(ctx context.Context, id string) error {
 	_, err := s.db.ExecContext(ctx, query, id)
 	return err
 }
+
+func (s *SessionAdapter) Update(ctx context.Context, session *entities.Session) error {
+	query := `UPDATE sessions SET user_name = $1 WHERE id = $2`
+	_, err := s.db.ExecContext(ctx, query, session.UserName, session.ID)
+	return err
+}

@@ -25,4 +25,5 @@ type SessionRepository interface {
 	Create(ctx context.Context, session *entities.Session) error
 	GetByID(ctx context.Context, id string) (*entities.Session, error)
 	Delete(ctx context.Context, id string) error
+	Update(ctx context.Context, session *entities.Session) error
 }

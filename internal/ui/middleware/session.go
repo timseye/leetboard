@@ -1,37 +1,73 @@
 package middleware
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
 )
 
+// contextKey prevents collisions with user-provided keys.
+type contextKey string
+
+const sessionContextKey contextKey = "session"
+
+// SessionMiddleware now integrates with SessionService to persist sessions.
 type SessionMiddleware struct {
-	// Simplified for now
+	sessionService *services.SessionService
 }
 
-func NewSessionMiddleware() *SessionMiddleware {
-	return &SessionMiddleware{}
+func NewSessionMiddleware(sessionService *services.SessionService) *SessionMiddleware {
+	return &SessionMiddleware{sessionService: sessionService}
 }
 
+// SessionHandler ensures a session exists, stores it in request context.
 func (m *SessionMiddleware) SessionHandler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		cookie, err := r.Cookie("session_id")
-		if err != nil || cookie.Value == "" {
-			// Generate new session ID and set cookie
-			sessionID := m.generateSessionID()
+		var sess *entities.Session
+		var err error
+
+		cookie, cookieErr := r.Cookie("session_id")
+		if cookieErr == nil && cookie.Value != "" {
+			// Try load existing session
+			sess, err = m.sessionService.GetSessionByID(r.Context(), cookie.Value)
+		}
+		if err != nil || sess == nil { // Create new session when missing
+			// If we already have a cookie value, reuse it as ID, else let service generate
+			newSession := &entities.Session{ID: ""}
+			if cookieErr == nil && cookie.Value != "" {
+				newSession.ID = cookie.Value
+			}
+			m.sessionService.CreateSession(r.Context(), newSession) // ignore error fallback handled by service
+			sess = newSession
+			// Always (re)set cookie to be safe
 			http.SetCookie(w, &http.Cookie{
 				Name:     "session_id",
-				Value:    sessionID,
+				Value:    sess.ID,
 				Path:     "/",
 				MaxAge:   7 * 24 * 3600, // 1 week
 				HttpOnly: true,
-				Secure:   false, // Set to true in production
+				Secure:   false, // TODO: true in production
 				SameSite: http.SameSiteLaxMode,
 			})
 		}
-		next.ServeHTTP(w, r)
+
+		// Put session into context
+		ctx := context.WithValue(r.Context(), sessionContextKey, sess)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+// GetSessionFromContext retrieves the session stored by middleware.
+func GetSessionFromContext(ctx context.Context) (*entities.Session, bool) {
+	v := ctx.Value(sessionContextKey)
+	if v == nil {
+		return nil, false
+	}
+	s, ok := v.(*entities.Session)
+	return s, ok
 }
 
 func (m *SessionMiddleware) generateSessionID() string {

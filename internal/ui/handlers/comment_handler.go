@@ -3,6 +3,7 @@ package handlers
 import (
 	"1337b04rd/internal/domain/entities"
 	"1337b04rd/internal/domain/services"
+	"1337b04rd/internal/ui/middleware"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -17,10 +18,25 @@ func NewCommentHandler(service *services.CommentService) *CommentHandler {
 }
 
 func (h *CommentHandler) CreateComment(w http.ResponseWriter, r *http.Request) {
-	var comment entities.Comment
-	if err := json.NewDecoder(r.Body).Decode(&comment); err != nil {
+	var incoming struct {
+		PostID   int    `json:"post_id"`
+		ParentID *int   `json:"parent_id"`
+		Content  string `json:"content"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&incoming); err != nil {
 		http.Error(w, "Invalid JSON", http.StatusBadRequest)
 		return
+	}
+	sess, _ := middleware.GetSessionFromContext(r.Context())
+	comment := entities.Comment{
+		PostID:   incoming.PostID,
+		ParentID: incoming.ParentID,
+		Content:  incoming.Content,
+	}
+	// Trust server-side session for identity
+	if sess != nil {
+		comment.UserName = sess.UserName
+		comment.AvatarURL = sess.AvatarURL
 	}
 	if err := h.commentService.CreateComment(r.Context(), &comment); err != nil {
 		http.Error(w, "Failed to create comment", http.StatusInternalServerError)

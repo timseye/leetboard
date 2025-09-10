@@ -6,8 +6,10 @@ services:
     ports:
       - "8080:8080"
     depends_on:
-      - db
-      - minio
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
     environment:
       - DB_URL=postgres://user:password@db/1337b04rd?sslmode=disable
       - S3_ENDPOINT=http://minio:9000
@@ -24,6 +26,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d 1337b04rd"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
 
   minio:
     image: minio/minio

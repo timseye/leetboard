@@ -46,9 +46,22 @@ func main() {
 	}
 	defer db.Close()
 
-	if err := db.Ping(); err != nil {
-		slog.Error("Failed to ping database", "error", err)
-		os.Exit(1)
+	// Wait for DB to be ready (retry with backoff up to ~30s)
+	{
+		deadline := time.Now().Add(30 * time.Second)
+		var lastErr error
+		for {
+			if err := db.Ping(); err == nil {
+				break
+			} else {
+				lastErr = err
+			}
+			if time.Now().After(deadline) {
+				slog.Error("Failed to ping database", "error", lastErr)
+				os.Exit(1)
+			}
+			time.Sleep(1 * time.Second)
+		}
 	}
 
 	// Initialize storage
@@ -77,8 +90,8 @@ func main() {
 	commentService := services.NewCommentService(commentAdapter)
 	sessionService := services.NewSessionService(sessionAdapter)
 
-	// Create middleware
-	sessionMiddleware := middleware.NewSessionMiddleware()
+	// Create middleware (now needs service)
+	sessionMiddleware := middleware.NewSessionMiddleware(sessionService)
 
 	// Start cleanup goroutine
 	go func() {
@@ -147,6 +160,16 @@ func main() {
 			post := &entities.Post{
 				Title:   r.FormValue("title"),
 				Content: r.FormValue("content"),
+			}
+			// Enrich with session user identity
+			if sess, ok := middleware.GetSessionFromContext(r.Context()); ok && sess != nil {
+				// Allow user override of name if provided, else session default
+				name := r.FormValue("name")
+				if name == "" {
+					name = sess.UserName
+				}
+				post.UserName = name
+				post.AvatarURL = sess.AvatarURL
 			}
 			file, header, err := r.FormFile("image")
 			if err == nil && file != nil {
@@ -242,20 +265,15 @@ func main() {
 		Handler: handler,
 	}
 
-	mux.HandleFunc("/random-character", func(w http.ResponseWriter, r *http.Request) {
-		// Create a new RickAndMortyAdapter instance
-		adapter := adapters.NewRickAndMortyAdapter()
-
-		// Get a random character
-		character, err := adapter.GetRandomCharacter()
-		if err != nil {
-			http.Error(w, "Unable to fetch character", http.StatusInternalServerError)
+	// /me returns current session identity for frontend use
+	mux.HandleFunc("/me", func(w http.ResponseWriter, r *http.Request) {
+		if sess, ok := middleware.GetSessionFromContext(r.Context()); ok && sess != nil {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(map[string]string{"user_name": sess.UserName, "avatar_url": sess.AvatarURL})
 			return
 		}
-
-		// Set response header to application/json and send the character as JSON
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(character)
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]string{"error": "session not found"})
 	})
 
 	// Graceful shutdown
