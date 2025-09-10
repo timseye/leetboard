@@ -78,15 +78,15 @@
             Replying to: <span id="replyTarget"></span> 
             <button type="button" id="clearReply" style="margin-left: 8px;">x</button>
         </div>
-        <form id="commentForm">
+        <form id="commentForm" enctype="multipart/form-data">
             <textarea name="content" placeholder="Write your comment..." required></textarea>
+            <input type="file" name="image" accept="image/*">
             <input type="hidden" name="post_id" value="{{.Post.ID}}">
             <input type="hidden" name="parent_id" id="parentIdField" value="">
             <div style="margin-top: 6px">
                 <button type="submit">Submit</button>
             </div>
         </form>
-        <small>Note: Images for comments not yet supported.</small>
     </section>
 </main>
 
@@ -112,20 +112,18 @@ document.getElementById('commentForm').addEventListener('submit', async function
     const form = e.target;
     const content = form.content.value.trim();
     if (!content) return;
-
-    const payload = {
-        post_id: parseInt(form.post_id.value, 10),
-        content: content
-    };
     const parent = form.parent_id.value.trim();
-    if (parent) payload.parent_id = parseInt(parent, 10);
-
+    const hasFile = form.image && form.image.files && form.image.files.length > 0;
     try {
-        const res = await fetch('/comments', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
+        let res;
+        if (hasFile) {
+            const fd = new FormData(form);
+            res = await fetch('/comments', { method: 'POST', body: fd });
+        } else {
+            const payload = { post_id: parseInt(form.post_id.value, 10), content };
+            if (parent) payload.parent_id = parseInt(parent, 10);
+            res = await fetch('/comments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        }
         if (!res.ok) throw new Error('Failed');
         location.reload();
     } catch (err) {

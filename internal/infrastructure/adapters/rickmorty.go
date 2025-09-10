@@ -17,6 +17,7 @@ type RickAndMortyAdapter struct {
 	pagesOnce sync.Once
 	pages     int
 	pagesErr  error
+	client    *http.Client
 }
 
 type Character struct {
@@ -36,6 +37,7 @@ func NewRickAndMortyAdapter() *RickAndMortyAdapter {
 	return &RickAndMortyAdapter{
 		baseURL: "https://rickandmortyapi.com/api",
 		rng:     rand.New(rand.NewSource(time.Now().UnixNano())),
+		client:  &http.Client{Timeout: 8 * time.Second},
 	}
 }
 
@@ -56,7 +58,7 @@ func (r *RickAndMortyAdapter) GetRandomCharacter() (*Character, error) {
 
 func (r *RickAndMortyAdapter) getPageCount() (int, error) {
 	r.pagesOnce.Do(func() {
-		resp, err := http.Get(fmt.Sprintf("%s/character", r.baseURL))
+		resp, err := r.client.Get(fmt.Sprintf("%s/character", r.baseURL))
 		if err != nil {
 			r.pagesErr = err
 			return
@@ -78,7 +80,7 @@ func (r *RickAndMortyAdapter) getPageCount() (int, error) {
 }
 
 func (r *RickAndMortyAdapter) fetchPage(page int) ([]Character, error) {
-	resp, err := http.Get(fmt.Sprintf("%s/character?page=%d", r.baseURL, page))
+	resp, err := r.client.Get(fmt.Sprintf("%s/character?page=%d", r.baseURL, page))
 	if err != nil {
 		return nil, err
 	}

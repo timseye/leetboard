@@ -29,6 +29,11 @@ import (
 func main() {
 	var port string
 	var dbURL string
+	flag.Usage = func() {
+		fmt.Fprintf(os.Stderr, "hacker board\n\n")
+		fmt.Fprintf(os.Stderr, "Usage:\n  1337b04rd [--port <N>]  \n  1337b04rd --help\n\n")
+		fmt.Fprintf(os.Stderr, "Options:\n  --help       Show this screen.\n  --port N     Port number.\n")
+	}
 	flag.StringVar(&port, "port", "8080", "Port to run the server on")
 	flag.StringVar(&dbURL, "db", "postgres://user:password@localhost/1337b04rd?sslmode=disable", "Database connection string")
 	flag.Parse()
@@ -63,6 +68,20 @@ func main() {
 			}
 			time.Sleep(1 * time.Second)
 		}
+	}
+
+	// Apply schema on startup (idempotent) if file present (useful for local runs).
+	if _, err := os.Stat("schema.sql"); err == nil {
+		if schemaBytes, err := os.ReadFile("schema.sql"); err == nil {
+			if _, err := db.Exec(string(schemaBytes)); err != nil {
+				slog.Error("Failed to apply schema", "error", err)
+				os.Exit(1)
+			}
+		} else {
+			slog.Warn("schema.sql present but unreadable", "error", err)
+		}
+	} else if !os.IsNotExist(err) {
+		slog.Warn("Could not stat schema.sql", "error", err)
 	}
 
 	// Initialize storage
@@ -114,6 +133,13 @@ func main() {
 	archiveTmpl := template.Must(template.ParseFiles("templates/archive.html"))
 	createPostTmpl := template.Must(template.ParseFiles("templates/create-post.html"))
 	postTmpl := template.Must(template.ParseFiles("templates/post.html"))
+	archivePostTmpl := template.Must(template.ParseFiles("templates/archive-post.html"))
+	errorTmpl := template.Must(template.ParseFiles("templates/error.html"))
+
+	renderErr := func(w http.ResponseWriter, status int, msg string) {
+		w.WriteHeader(status)
+		_ = errorTmpl.Execute(w, map[string]any{"Code": status, "Message": msg})
+	}
 	// Serve static files from storage
 	mux.Handle("/storage/", http.StripPrefix("/storage/", http.FileServer(http.Dir(storageDir))))
 
@@ -124,7 +150,7 @@ func main() {
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		posts, err := postService.GetAllPosts(r.Context())
 		if err != nil {
-			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+			renderErr(w, http.StatusInternalServerError, "Failed to fetch posts")
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
@@ -135,7 +161,7 @@ func main() {
 		// Get all posts including deleted
 		posts, err := postService.GetAllPostsIncludingDeleted(r.Context())
 		if err != nil {
-			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
+			renderErr(w, http.StatusInternalServerError, "Failed to fetch posts")
 			return
 		}
 		w.Header().Set("Content-Type", "text/html")
@@ -173,19 +199,19 @@ func main() {
 				defer file.Close()
 				content, err := io.ReadAll(file)
 				if err != nil {
-					http.Error(w, "Failed to read image", http.StatusInternalServerError)
+					renderErr(w, http.StatusInternalServerError, "Failed to read image")
 					return
 				}
 				imageURL, err := s3Adapter.UploadObject("posts", header.Filename, content)
 				if err != nil {
-					http.Error(w, "Failed to upload image", http.StatusInternalServerError)
+					renderErr(w, http.StatusInternalServerError, "Failed to upload image")
 					return
 				}
 				post.ImageLink = imageURL
 			}
 			err = postService.CreatePost(r.Context(), post)
 			if err != nil {
-				http.Error(w, "Failed to create post", http.StatusInternalServerError)
+				renderErr(w, http.StatusInternalServerError, "Failed to create post")
 				return
 			}
 			http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -195,17 +221,17 @@ func main() {
 		idStr := strings.TrimPrefix(r.URL.Path, "/post/")
 		id, err := strconv.Atoi(idStr)
 		if err != nil {
-			http.Error(w, "Invalid post ID", http.StatusBadRequest)
+			renderErr(w, http.StatusBadRequest, "Invalid post ID")
 			return
 		}
 		post, err := postService.GetPostByID(r.Context(), id)
 		if err != nil {
-			http.Error(w, "Post not found", http.StatusNotFound)
+			renderErr(w, http.StatusNotFound, "Post not found")
 			return
 		}
 		comments, err := commentService.GetCommentsByPostID(r.Context(), id)
 		if err != nil {
-			http.Error(w, "Failed to fetch comments", http.StatusInternalServerError)
+			renderErr(w, http.StatusInternalServerError, "Failed to fetch comments")
 			return
 		}
 		data := struct {
@@ -216,9 +242,18 @@ func main() {
 			Comments: comments,
 		}
 		w.Header().Set("Content-Type", "text/html")
+		if post.DeletedAt != nil {
+			archivePostTmpl.Execute(w, data)
+			return
+		}
 		postTmpl.Execute(w, data)
 	})
 	mux.HandleFunc("/comments", func(w http.ResponseWriter, r *http.Request) {
+		// inject simple uploader into context for multipart comment uploads
+		uploader := func(filename string, data []byte) (string, error) {
+			return s3Adapter.UploadObject("comments", filename, data)
+		}
+		r = r.WithContext(context.WithValue(r.Context(), "commentImageUploader", uploader))
 		switch r.Method {
 		case http.MethodGet:
 			commentHandler.GetCommentsByPostID(w, r)
@@ -250,6 +285,12 @@ func main() {
 		default:
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		}
+	})
+
+	// Optional: simple route to test error page
+	mux.HandleFunc("/error", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_ = errorTmpl.Execute(w, map[string]any{"Code": 500, "Message": "Sample error"})
 	})
 
 	server := &http.Server{

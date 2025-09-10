@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
+	"os"
 
 	"1337b04rd/internal/domain/entities"
 	"1337b04rd/internal/domain/services"
@@ -50,7 +51,7 @@ func (m *SessionMiddleware) SessionHandler(next http.Handler) http.Handler {
 				Path:     "/",
 				MaxAge:   7 * 24 * 3600, // 1 week
 				HttpOnly: true,
-				Secure:   false, // TODO: true in production
+				Secure:   os.Getenv("APP_INSECURE") == "", // default secure unless APP_INSECURE is set
 				SameSite: http.SameSiteLaxMode,
 			})
 		}

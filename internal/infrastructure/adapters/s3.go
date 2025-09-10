@@ -20,7 +20,8 @@ func NewS3Adapter(baseDir string) *S3Adapter {
 func (s *S3Adapter) CreateBucket(bucket string) error {
 	bucketPath := filepath.Join(s.baseDir, bucket)
 	if _, err := os.Stat(bucketPath); err == nil {
-		return fmt.Errorf("bucket already exists")
+		// idempotent
+		return nil
 	}
 	return os.MkdirAll(bucketPath, 0o755)
 }
@@ -31,6 +32,10 @@ func (s *S3Adapter) UploadObject(bucket, key string, content []byte) (string, er
 		return "", fmt.Errorf("bucket does not exist")
 	}
 
+	// Add timestamp prefix to reduce collision risk
+	if !strings.Contains(key, "__") {
+		key = fmt.Sprintf("%d__%s", time.Now().UnixNano(), key)
+	}
 	objectPath := filepath.Join(bucketPath, key)
 	if err := os.WriteFile(objectPath, content, 0o644); err != nil {
 		return "", err
