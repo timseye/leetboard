@@ -57,29 +57,28 @@
                 <td>Name</td>
                 <td>
                     <input id="name" name="name" type="text" placeholder="Anonymous">
-                <tr>
-                    <td>Name</td>
-                    <td>
-                        <input id="name" name="name" type="text" placeholder="Anonymous">
-                    </td>
-                </tr>
                 </td>
-            <script>
-            document.addEventListener('DOMContentLoaded', async function() {
-                try {
-                    const res = await fetch('/me');
-                    if (!res.ok) return;
-                    const data = await res.json();
-                    if (data && data.user_name) {
-                        const nameInput = document.getElementById('name');
-                        if (!nameInput.value) nameInput.value = data.user_name;
-                    }
-                    if (data && data.avatar_url) {
-                        document.getElementById('avatar').src = data.avatar_url;
-                    }
-                } catch (_) {}
-            });
-            </script>
+            </tr>
+            <tr>
+                <td>Avatar</td>
+                <td>
+                    <img id="avatar" class="avatar" src="" alt="Avatar" width="40" height="40">
+                </td>
+            </tr>
+            <tr>
+                <td>Title</td>
+                <td>
+                    <input name="title" type="text" required>
+                </td>
+            </tr>
+            <tr>
+                <td>Content</td>
+                <td>
+                    <textarea name="content" cols="48" rows="4" placeholder="Write your post here..." required></textarea>
+                </td>
+            </tr>
+            <tr>
+                <td>File</td>
                 <td>
                     <input name="image" type="file" accept="image/*">
                 </td>
@@ -94,20 +93,28 @@
     </form>
 </main>
 <script>
+// Populate a suggested name/avatar so the preview shows up
 document.addEventListener('DOMContentLoaded', async function() {
+    const nameEl = document.getElementById('name');
+    const avatarEl = document.getElementById('avatar');
     try {
-        const res = await fetch('/me');
+        // Prefer server session identity so preview matches what will be used
+        let res = await fetch('/me');
+        if (res.ok) {
+            const me = await res.json();
+            if (me.user_name) nameEl.value = me.user_name;
+            if (me.avatar_url) avatarEl.src = me.avatar_url;
+            return;
+        }
+        // Fallback to a random character if session not found
+        res = await fetch('/random-character');
         if (res.ok) {
             const data = await res.json();
-            if (data.user_name) {
-                document.getElementById('name').placeholder = data.user_name;
-            }
-            if (data.avatar_url) {
-                document.getElementById('avatar').src = data.avatar_url;
-            }
+            if (data.name) nameEl.value = data.name;
+            if (data.image) avatarEl.src = data.image;
         }
     } catch (error) {
-        console.error('Error fetching session identity:', error);
+        console.error('identity preview error', error);
     }
 });
 </script>

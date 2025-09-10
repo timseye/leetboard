@@ -1,10 +1,11 @@
 package services
 
 import (
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
 	"context"
 	"time"
+
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/ports"
 )
 
 type CommentService struct {

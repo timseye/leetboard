@@ -1,12 +1,13 @@
 package handlers
 
 import (
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/services"
-	"1337b04rd/internal/ui/middleware"
 	"encoding/json"
 	"net/http"
 	"strconv"
+
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
+	"1337b04rd/internal/ui/middleware"
 )
 
 type CommentHandler struct {
@@ -33,7 +34,7 @@ func (h *CommentHandler) CreateComment(w http.ResponseWriter, r *http.Request) {
 		ParentID: incoming.ParentID,
 		Content:  incoming.Content,
 	}
-	// Trust server-side session for identity
+	// Trust server-side session for identity (includes user-provided override persisted during post creation)
 	if sess != nil {
 		comment.UserName = sess.UserName
 		comment.AvatarURL = sess.AvatarURL

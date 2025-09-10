@@ -1,13 +1,14 @@
 package services
 
 import (
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
-	"1337b04rd/internal/infrastructure/adapters"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"time"
+
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/ports"
+	"1337b04rd/internal/infrastructure/adapters"
 )
 
 type SessionService struct {
@@ -71,4 +72,10 @@ func (s *SessionService) generateSessionID() string {
 	bytes := make([]byte, 16)
 	rand.Read(bytes)
 	return hex.EncodeToString(bytes)
+}
+
+// AvatarRandomPreview returns a random character without persisting a session.
+// Useful for client previews when a session isn't yet established.
+func (s *SessionService) AvatarRandomPreview(ctx context.Context) (*adapters.Character, error) {
+	return s.avatarAdapter.GetRandomCharacter()
 }

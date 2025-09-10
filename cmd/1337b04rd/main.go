@@ -1,11 +1,6 @@
 package main
 
 import (
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/services"
-	"1337b04rd/internal/infrastructure/adapters"
-	"1337b04rd/internal/ui/handlers"
-	"1337b04rd/internal/ui/middleware"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -21,6 +16,12 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
+	"1337b04rd/internal/infrastructure/adapters"
+	"1337b04rd/internal/ui/handlers"
+	"1337b04rd/internal/ui/middleware"
 
 	_ "github.com/lib/pq"
 )
@@ -107,6 +108,12 @@ func main() {
 	sessionHandler := handlers.NewSessionHandler(sessionService)
 
 	mux := http.NewServeMux()
+
+	// Pre-parse templates to avoid parsing on every request
+	catalogTmpl := template.Must(template.ParseFiles("templates/catalog.html"))
+	archiveTmpl := template.Must(template.ParseFiles("templates/archive.html"))
+	createPostTmpl := template.Must(template.ParseFiles("templates/create-post.html"))
+	postTmpl := template.Must(template.ParseFiles("templates/post.html"))
 	// Serve static files from storage
 	mux.Handle("/storage/", http.StripPrefix("/storage/", http.FileServer(http.Dir(storageDir))))
 
@@ -120,13 +127,8 @@ func main() {
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
 		}
-		tmpl, err := template.ParseFiles("templates/catalog.html")
-		if err != nil {
-			http.Error(w, "Template error", http.StatusInternalServerError)
-			return
-		}
 		w.Header().Set("Content-Type", "text/html")
-		tmpl.Execute(w, posts)
+		catalogTmpl.Execute(w, posts)
 	})
 
 	mux.HandleFunc("/archive", func(w http.ResponseWriter, r *http.Request) {
@@ -136,24 +138,14 @@ func main() {
 			http.Error(w, "Failed to fetch posts", http.StatusInternalServerError)
 			return
 		}
-		tmpl, err := template.ParseFiles("templates/archive.html")
-		if err != nil {
-			http.Error(w, "Template error", http.StatusInternalServerError)
-			return
-		}
 		w.Header().Set("Content-Type", "text/html")
-		tmpl.Execute(w, posts)
+		archiveTmpl.Execute(w, posts)
 	})
 
 	mux.HandleFunc("/create-post", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet {
-			tmpl, err := template.ParseFiles("templates/create-post.html")
-			if err != nil {
-				http.Error(w, "Template error", http.StatusInternalServerError)
-				return
-			}
 			w.Header().Set("Content-Type", "text/html")
-			tmpl.Execute(w, nil)
+			createPostTmpl.Execute(w, nil)
 		} else if r.Method == http.MethodPost {
 			// Handle form submission
 			r.ParseMultipartForm(32 << 20) // 32MB
@@ -170,6 +162,11 @@ func main() {
 				}
 				post.UserName = name
 				post.AvatarURL = sess.AvatarURL
+				// Persist override back to the session so future comments use it
+				if name != sess.UserName {
+					sess.UserName = name
+					_ = sessionService.UpdateSession(r.Context(), sess)
+				}
 			}
 			file, header, err := r.FormFile("image")
 			if err == nil && file != nil {
@@ -218,13 +215,8 @@ func main() {
 			Post:     post,
 			Comments: comments,
 		}
-		tmpl, err := template.ParseFiles("templates/post.html")
-		if err != nil {
-			http.Error(w, "Template error", http.StatusInternalServerError)
-			return
-		}
 		w.Header().Set("Content-Type", "text/html")
-		tmpl.Execute(w, data)
+		postTmpl.Execute(w, data)
 	})
 	mux.HandleFunc("/comments", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
@@ -274,6 +266,18 @@ func main() {
 		}
 		w.WriteHeader(http.StatusNotFound)
 		json.NewEncoder(w).Encode(map[string]string{"error": "session not found"})
+	})
+
+	// Optional: provide a random character as a quick preview if session isn't yet populated on first load
+	mux.HandleFunc("/random-character", func(w http.ResponseWriter, r *http.Request) {
+		char, err := sessionService.AvatarRandomPreview(r.Context())
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": "failed to get character"})
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"name": char.Name, "image": char.Image})
 	})
 
 	// Graceful shutdown
