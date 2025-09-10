@@ -1,6 +1,7 @@
 package adapters
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,6 +9,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"1337b04rd/internal/domain/ports"
 )
 
 type RickAndMortyAdapter struct {
@@ -41,7 +44,7 @@ func NewRickAndMortyAdapter() *RickAndMortyAdapter {
 	}
 }
 
-func (r *RickAndMortyAdapter) GetRandomCharacter() (*Character, error) {
+func (r *RickAndMortyAdapter) GetRandomCharacter(ctx context.Context) (*ports.Character, error) {
 	pages, err := r.getPageCount()
 	if err != nil || pages <= 0 {
 		return nil, fmt.Errorf("failed to get page count: %w", err)
@@ -53,7 +56,11 @@ func (r *RickAndMortyAdapter) GetRandomCharacter() (*Character, error) {
 	}
 	idx := r.rng.Intn(len(chars))
 	c := chars[idx]
-	return &c, nil
+	return &ports.Character{
+		ID:    c.ID,
+		Name:  c.Name,
+		Image: c.Image,
+	}, nil
 }
 
 func (r *RickAndMortyAdapter) getPageCount() (int, error) {

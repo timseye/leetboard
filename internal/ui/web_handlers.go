@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"html/template"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -41,29 +42,41 @@ func NewWebHandler(
 func (h *WebHandler) HandleCatalog(w http.ResponseWriter, r *http.Request) {
 	posts, err := h.postService.GetAllPosts(r.Context())
 	if err != nil {
+		slog.Error("Failed to fetch posts for catalog", "error", err)
 		h.renderError(w, http.StatusInternalServerError, "Failed to fetch posts")
 		return
 	}
 	w.Header().Set("Content-Type", "text/html")
-	h.templates["catalog"].Execute(w, posts)
+	if err := h.templates["catalog"].Execute(w, posts); err != nil {
+		slog.Error("Failed to execute catalog template", "error", err)
+	}
 }
 
 func (h *WebHandler) HandleArchive(w http.ResponseWriter, r *http.Request) {
 	posts, err := h.postService.GetAllPostsIncludingDeleted(r.Context())
 	if err != nil {
+		slog.Error("Failed to fetch posts for archive", "error", err)
 		h.renderError(w, http.StatusInternalServerError, "Failed to fetch posts")
 		return
 	}
 	w.Header().Set("Content-Type", "text/html")
-	h.templates["archive"].Execute(w, posts)
+	if err := h.templates["archive"].Execute(w, posts); err != nil {
+		slog.Error("Failed to execute archive template", "error", err)
+	}
 }
 
 func (h *WebHandler) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		w.Header().Set("Content-Type", "text/html")
-		h.templates["createPost"].Execute(w, nil)
+		if err := h.templates["createPost"].Execute(w, nil); err != nil {
+			slog.Error("Failed to execute createPost template", "error", err)
+		}
 	} else if r.Method == http.MethodPost {
-		r.ParseMultipartForm(32 << 20)
+		if err := r.ParseMultipartForm(32 << 20); err != nil {
+			slog.Error("Failed to parse multipart form", "error", err)
+			h.renderError(w, http.StatusBadRequest, "Invalid form data")
+			return
+		}
 		post := &entities.Post{
 			Title:   r.FormValue("title"),
 			Content: r.FormValue("content"),
@@ -77,7 +90,9 @@ func (h *WebHandler) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 			post.AvatarURL = sess.AvatarURL
 			if name != sess.UserName {
 				sess.UserName = name
-				_ = h.sessionService.UpdateSession(r.Context(), sess)
+				if err := h.sessionService.UpdateSession(r.Context(), sess); err != nil {
+					slog.Error("Failed to update session", "error", err)
+				}
 			}
 		}
 		file, header, err := r.FormFile("image")
@@ -85,11 +100,13 @@ func (h *WebHandler) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 			defer file.Close()
 			content, err := io.ReadAll(file)
 			if err != nil {
+				slog.Error("Failed to read image file", "error", err)
 				h.renderError(w, http.StatusInternalServerError, "Failed to read image")
 				return
 			}
 			imageURL, err := h.s3Adapter.UploadObject("posts", header.Filename, content)
 			if err != nil {
+				slog.Error("Failed to upload image to S3", "error", err, "filename", header.Filename)
 				h.renderError(w, http.StatusInternalServerError, "Failed to upload image")
 				return
 			}
@@ -97,6 +114,7 @@ func (h *WebHandler) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 		err = h.postService.CreatePost(r.Context(), post)
 		if err != nil {
+			slog.Error("Failed to create post", "error", err)
 			h.renderError(w, http.StatusInternalServerError, "Failed to create post")
 			return
 		}
@@ -108,16 +126,19 @@ func (h *WebHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 	idStr := strings.TrimPrefix(r.URL.Path, "/post/")
 	id, err := strconv.Atoi(idStr)
 	if err != nil {
+		slog.Error("Invalid post ID", "error", err, "id", idStr)
 		h.renderError(w, http.StatusBadRequest, "Invalid post ID")
 		return
 	}
 	post, err := h.postService.GetPostByID(r.Context(), id)
 	if err != nil {
+		slog.Error("Failed to get post by ID", "error", err, "id", id)
 		h.renderError(w, http.StatusNotFound, "Post not found")
 		return
 	}
 	comments, err := h.commentService.GetCommentsByPostID(r.Context(), id)
 	if err != nil {
+		slog.Error("Failed to fetch comments", "error", err, "post_id", id)
 		h.renderError(w, http.StatusInternalServerError, "Failed to fetch comments")
 		return
 	}
@@ -130,10 +151,14 @@ func (h *WebHandler) HandlePost(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html")
 	if post.DeletedAt != nil {
-		h.templates["archivePost"].Execute(w, data)
+		if err := h.templates["archivePost"].Execute(w, data); err != nil {
+			slog.Error("Failed to execute archivePost template", "error", err)
+		}
 		return
 	}
-	h.templates["post"].Execute(w, data)
+	if err := h.templates["post"].Execute(w, data); err != nil {
+		slog.Error("Failed to execute post template", "error", err)
+	}
 }
 
 func (h *WebHandler) HandleMe(w http.ResponseWriter, r *http.Request) {
@@ -149,6 +174,7 @@ func (h *WebHandler) HandleMe(w http.ResponseWriter, r *http.Request) {
 func (h *WebHandler) HandleRandomCharacter(w http.ResponseWriter, r *http.Request) {
 	char, err := h.sessionService.AvatarRandomPreview(r.Context())
 	if err != nil {
+		slog.Error("Failed to get random character", "error", err)
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]string{"error": "failed to get character"})
 		return
@@ -159,10 +185,14 @@ func (h *WebHandler) HandleRandomCharacter(w http.ResponseWriter, r *http.Reques
 
 func (h *WebHandler) HandleError(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusInternalServerError)
-	h.templates["error"].Execute(w, map[string]any{"Code": 500, "Message": "Sample error"})
+	if err := h.templates["error"].Execute(w, map[string]any{"Code": 500, "Message": "Sample error"}); err != nil {
+		slog.Error("Failed to execute error template", "error", err)
+	}
 }
 
 func (h *WebHandler) renderError(w http.ResponseWriter, status int, msg string) {
 	w.WriteHeader(status)
-	_ = h.templates["error"].Execute(w, map[string]any{"Code": status, "Message": msg})
+	if err := h.templates["error"].Execute(w, map[string]any{"Code": status, "Message": msg}); err != nil {
+		slog.Error("Failed to execute error template", "error", err, "status", status, "message", msg)
+	}
 }

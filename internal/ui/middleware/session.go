@@ -2,8 +2,6 @@ package middleware
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"net/http"
 	"os"
 
@@ -70,10 +68,4 @@ func GetSessionFromContext(ctx context.Context) (*entities.Session, bool) {
 	}
 	s, ok := v.(*entities.Session)
 	return s, ok
-}
-
-func (m *SessionMiddleware) generateSessionID() string {
-	bytes := make([]byte, 16)
-	rand.Read(bytes)
-	return hex.EncodeToString(bytes)
 }

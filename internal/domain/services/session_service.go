@@ -8,18 +8,17 @@ import (
 
 	"1337b04rd/internal/domain/entities"
 	"1337b04rd/internal/domain/ports"
-	"1337b04rd/internal/infrastructure/adapters"
 )
 
 type SessionService struct {
-	sessionRepo   ports.SessionRepository
-	avatarAdapter *adapters.RickAndMortyAdapter
+	sessionRepo    ports.SessionRepository
+	avatarProvider ports.AvatarProvider
 }
 
-func NewSessionService(repo ports.SessionRepository) *SessionService {
+func NewSessionService(repo ports.SessionRepository, avatarProvider ports.AvatarProvider) *SessionService {
 	return &SessionService{
-		sessionRepo:   repo,
-		avatarAdapter: adapters.NewRickAndMortyAdapter(),
+		sessionRepo:    repo,
+		avatarProvider: avatarProvider,
 	}
 }
 
@@ -28,8 +27,8 @@ func (s *SessionService) CreateSession(ctx context.Context, session *entities.Se
 	if session.ID == "" {
 		session.ID = s.generateSessionID()
 	}
-	// Assign avatar and name from Rick and Morty API
-	char, err := s.avatarAdapter.GetRandomCharacter()
+	// Assign avatar and name from avatar provider
+	char, err := s.avatarProvider.GetRandomCharacter(ctx)
 	if err != nil {
 		// Fallback if API fails
 		session.AvatarURL = ""
@@ -76,6 +75,6 @@ func (s *SessionService) generateSessionID() string {
 
 // AvatarRandomPreview returns a random character without persisting a session.
 // Useful for client previews when a session isn't yet established.
-func (s *SessionService) AvatarRandomPreview(ctx context.Context) (*adapters.Character, error) {
-	return s.avatarAdapter.GetRandomCharacter()
+func (s *SessionService) AvatarRandomPreview(ctx context.Context) (*ports.Character, error) {
+	return s.avatarProvider.GetRandomCharacter(ctx)
 }

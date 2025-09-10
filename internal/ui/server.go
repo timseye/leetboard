@@ -26,6 +26,8 @@ type Server struct {
 	templates         map[string]*template.Template
 	sessionMiddleware *middleware.SessionMiddleware
 	webHandler        *WebHandler
+	commentHandler    *handlers.CommentHandler
+	sessionHandler    *handlers.SessionHandler
 }
 
 func NewServer(
@@ -45,6 +47,8 @@ func NewServer(
 	}
 	s.setupTemplates()
 	s.webHandler = NewWebHandler(postService, commentService, sessionService, s3Adapter, s.templates)
+	s.commentHandler = handlers.NewCommentHandler(commentService)
+	s.sessionHandler = handlers.NewSessionHandler(sessionService)
 	s.setupRoutes()
 	return s
 }
@@ -83,9 +87,9 @@ func (s *Server) handleComments(w http.ResponseWriter, r *http.Request) {
 	r = r.WithContext(context.WithValue(r.Context(), "commentImageUploader", uploader))
 	switch r.Method {
 	case http.MethodGet:
-		handlers.NewCommentHandler(s.commentService).GetCommentsByPostID(w, r)
+		s.commentHandler.GetCommentsByPostID(w, r)
 	case http.MethodPost:
-		handlers.NewCommentHandler(s.commentService).CreateComment(w, r)
+		s.commentHandler.CreateComment(w, r)
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
@@ -94,7 +98,7 @@ func (s *Server) handleComments(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleSessions(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodPost:
-		handlers.NewSessionHandler(s.sessionService).CreateSession(w, r)
+		s.sessionHandler.CreateSession(w, r)
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
@@ -108,9 +112,9 @@ func (s *Server) handleSessionByID(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		handlers.NewSessionHandler(s.sessionService).GetSessionByID(w, r, id)
+		s.sessionHandler.GetSessionByID(w, r, id)
 	case http.MethodDelete:
-		handlers.NewSessionHandler(s.sessionService).DeleteSession(w, r, id)
+		s.sessionHandler.DeleteSession(w, r, id)
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
