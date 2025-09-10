@@ -69,22 +69,6 @@ func connectToDatabase(dbURL string) (*sql.DB, error) {
 	return db, nil
 }
 
-// applySchema applies database schema if schema.sql file is present
-func applySchema(db *sql.DB) error {
-	if _, err := os.Stat("schema.sql"); err == nil {
-		if schemaBytes, err := os.ReadFile("schema.sql"); err == nil {
-			if _, err := db.Exec(string(schemaBytes)); err != nil {
-				return fmt.Errorf("failed to apply schema: %w", err)
-			}
-		} else {
-			slog.Warn("schema.sql present but unreadable", "error", err)
-		}
-	} else if !os.IsNotExist(err) {
-		slog.Warn("Could not stat schema.sql", "error", err)
-	}
-	return nil
-}
-
 // initializeStorage creates storage directory and S3 adapter with buckets
 func initializeStorage() (*adapters.S3Adapter, error) {
 	storageDir := "./storage"
@@ -149,11 +133,7 @@ func main() {
 	}
 	defer db.Close()
 
-	// Apply schema
-	if err := applySchema(db); err != nil {
-		slog.Error("Schema application failed", "error", err)
-		os.Exit(1)
-	}
+	// Schema is applied by Docker Compose init script, no need to apply here
 
 	// Initialize storage
 	s3Adapter, err := initializeStorage()

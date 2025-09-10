@@ -35,15 +35,3 @@ func TestInitializeStorage(t *testing.T) {
 		t.Error("Expected S3 adapter to be created")
 	}
 }
-
-func TestApplySchema_NoFile(t *testing.T) {
-	tmpDir := t.TempDir()
-	oldDir, _ := os.Getwd()
-	defer os.Chdir(oldDir)
-	os.Chdir(tmpDir)
-
-	err := applySchema(nil)
-	if err != nil {
-		t.Errorf("Expected no error when schema.sql doesn't exist, got %v", err)
-	}
-}

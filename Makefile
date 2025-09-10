@@ -64,25 +64,25 @@ check: fmt vet test ## Run format, vet, and tests
 # Docker targets
 docker-up: ## Start all Docker services
 	@echo "Starting Docker services..."
-	docker compose up -d
+	docker-compose up -d
 	@echo "Services started. App available at: http://localhost:8080"
 	@echo "MinIO console available at: http://localhost:9001"
 
 docker-down: ## Stop all Docker services
 	@echo "Stopping Docker services..."
-	docker compose down
+	docker-compose down
 
 docker-logs: ## Show Docker logs
-	docker compose logs -f
+	docker-compose logs -f
 
 docker-restart: ## Restart all Docker services
 	@echo "Restarting Docker services..."
-	docker compose down
-	docker compose up -d
+	docker-compose down
+	docker-compose up -d
 
 docker-build: ## Build Docker images
 	@echo "Building Docker images..."
-	docker compose build
+	docker-compose build
 
 # Cleanup targets
 clean: ## Clean build artifacts
@@ -93,7 +93,7 @@ clean: ## Clean build artifacts
 
 clean-all: clean docker-down ## Clean everything including Docker volumes
 	@echo "Cleaning Docker volumes..."
-	docker compose down -v
+	docker-compose down -v
 	docker system prune -f
 
 # Development workflow
