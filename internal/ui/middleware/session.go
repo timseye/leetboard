@@ -1,12 +1,11 @@
 package middleware
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/services"
 	"context"
 	"net/http"
 	"os"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/services"
 )
 
 // contextKey prevents collisions with user-provided keys.

@@ -1,6 +1,7 @@
 package adapters
 
 import (
+	"1337b04rd/internal/domain/ports"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -9,8 +10,6 @@ import (
 	"net/http"
 	"sync"
 	"time"
-
-	"1337b04rd/internal/domain/ports"
 )
 
 type RickAndMortyAdapter struct {

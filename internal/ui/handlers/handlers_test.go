@@ -1,6 +1,9 @@
 package handlers
 
 import (
+	"1337b04rd/internal/domain/entities"
+	"1337b04rd/internal/domain/ports"
+	"1337b04rd/internal/domain/services"
 	"context"
 	"fmt"
 	"net/http"
@@ -8,10 +11,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"1337b04rd/internal/domain/entities"
-	"1337b04rd/internal/domain/ports"
-	"1337b04rd/internal/domain/services"
 )
 
 // Mock repositories for testing

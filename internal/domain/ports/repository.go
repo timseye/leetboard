@@ -1,9 +1,8 @@
 package ports
 
 import (
-	"context"
-
 	"1337b04rd/internal/domain/entities"
+	"context"
 )
 
 // PostRepository defines the interface for post operations

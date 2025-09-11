@@ -1,12 +1,11 @@
 package middleware
 
 import (
+	"1337b04rd/internal/domain/entities"
 	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"1337b04rd/internal/domain/entities"
 )
 
 func TestNewSessionMiddleware(t *testing.T) {

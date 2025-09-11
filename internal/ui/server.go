@@ -1,6 +1,10 @@
 package ui
 
 import (
+	"1337b04rd/internal/domain/services"
+	"1337b04rd/internal/infrastructure/adapters"
+	"1337b04rd/internal/ui/handlers"
+	"1337b04rd/internal/ui/middleware"
 	"context"
 	"html/template"
 	"log/slog"
@@ -10,11 +14,6 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
-	"1337b04rd/internal/domain/services"
-	"1337b04rd/internal/infrastructure/adapters"
-	"1337b04rd/internal/ui/handlers"
-	"1337b04rd/internal/ui/middleware"
 )
 
 type Server struct {

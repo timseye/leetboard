@@ -1,11 +1,10 @@
 package handlers
 
 import (
-	"encoding/json"
-	"net/http"
-
 	"1337b04rd/internal/domain/entities"
 	"1337b04rd/internal/domain/services"
+	"encoding/json"
+	"net/http"
 )
 
 type SessionHandler struct {

@@ -1,10 +1,9 @@
 package adapters
 
 import (
+	"1337b04rd/internal/domain/entities"
 	"os"
 	"testing"
-
-	"1337b04rd/internal/domain/entities"
 )
 
 func TestPostAdapter_Create(t *testing.T) {

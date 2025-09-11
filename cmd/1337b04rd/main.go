@@ -1,17 +1,16 @@
 package main
 
 import (
+	"1337b04rd/internal/domain/services"
+	"1337b04rd/internal/infrastructure/adapters"
+	"1337b04rd/internal/ui"
+	"1337b04rd/internal/ui/middleware"
 	"database/sql"
 	"flag"
 	"fmt"
 	"log/slog"
 	"os"
 	"time"
-
-	"1337b04rd/internal/domain/services"
-	"1337b04rd/internal/infrastructure/adapters"
-	"1337b04rd/internal/ui"
-	"1337b04rd/internal/ui/middleware"
 
 	_ "github.com/lib/pq"
 )
